@@ -33,7 +33,7 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 |---|---|---|---|
 | 0 | Project Foundation and Governance | Deliverables complete; acceptance BLOCKED | Required Android build, automated tests, CI, and emulator evidence cannot run until the Android project/build configuration exists; see `docs/PHASE_0_HANDOVER.md` |
 | 1 | Requirements and Technical Design | Design deliverables complete; acceptance BLOCKED | Required Android build, automated tests, CI, and Emulator verification cannot run until the Android project exists; see `docs/PHASE_1_SPECIFICATION.md` and `docs/PHASE_1_HANDOVER.md` |
-| 2 | Android Application Foundation | Foundation implementation committed; Debug Build and JVM Unit Tests PASS on run #5; Emulator instrumentation BLOCKED by Linux runner virtualization/ADB responsiveness; KVM configuration correction committed, awaiting verification | Review the KVM-enabled CI run and complete Emulator instrumentation verification; see `docs/PHASE_2_HANDOVER.md` |
+| 2 | Android Application Foundation | **ACCEPTED** — Debug Build, JVM Unit Tests, and API 36 Android Emulator instrumentation all PASS on run #6 | Proceed to Phase 3 — Income and Expense Recording; see `docs/PHASE_2_HANDOVER.md` |
 | 3 | Income and Expense Recording | Planned | Implement approved income and expense flows |
 | 4 | Transaction History | Planned | Implement history based on approved transaction specification |
 | 5 | Dashboard, Summaries, and Charts | Planned | Implement period summaries and charts |
@@ -112,8 +112,8 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 - Workflow run #4 (`49290444905`, commit `e62ba97d57cee70f2a136c41f10c7c2431e42753`): SDK setup, API 37.2 installation, Debug Build, and JVM Unit Tests passed; Emulator startup failed because Linux hardware acceleration was unavailable and the emulator rejected software CPU emulation without `ANDROID_I_WANT_MY_TCG=yes`.
 - Workflow correction commit `b18ad2c675504a766688d9b030cf747de34b746d` enabled `ANDROID_I_WANT_MY_TCG=yes`. Run #5 showed that software emulation allowed the emulator process to start, but ADB shell property queries remained unresponsive and Gradle reported `Unknown API Level` / `ShellCommandUnresponsiveException`; instrumentation did not pass.
 - Workflow correction commit `e75646a4ca97dfcef7f9207eb9fb117b330ce059` enables KVM device permissions on the Linux runner, verifies `/dev/kvm`, and explicitly allows hardware acceleration for the Emulator. No tests, API levels, or acceptance requirements were reduced.
-- The KVM-enabled workflow run triggered by this correction is pending verification. Phase 2 acceptance remains BLOCKED until Emulator instrumentation and app launch evidence pass.
-- The next action is to review the KVM-enabled workflow run and correct any remaining infrastructure or actual test failures. Do not treat the committed implementation as accepted before all required checks pass.
+- Workflow run #6 (`49297569077`, tested commit `e75646a4ca97dfcef7f9207eb9fb117b330ce059`): **SUCCESS**. Debug Build and JVM Unit Tests passed; `/dev/kvm` was available; API 36 Google APIs x86_64 Pixel 6 Emulator booted successfully; `connectedDebugAndroidTest` completed with `BUILD SUCCESSFUL` and tests ran on `test(AVD) - 16`. Evidence artifact ID `16756925607` contains the APK and test evidence. Phase 2 acceptance is **ACCEPTED**.
+- Phase 2 is closed. The next action is Phase 3 — Income and Expense Recording — under the approved Phase 1 specification.
 - See `docs/PHASE_2_HANDOVER.md` for changed files, exact commands, environment constraints, and next steps.
 
 ### Acceptance criteria
