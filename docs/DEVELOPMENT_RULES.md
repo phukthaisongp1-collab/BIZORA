@@ -76,18 +76,16 @@ Do not add major frameworks, remote services, or architectural layers without ap
 
 - The canonical project documents must be stored on the `main` branch only.
 - Do not create, edit, delete, move, or rename project documents without explicit approval from the CEO / Project Owner.
-- Do not use feature branches as permanent documentation storage.
-- When an approved documentation change is required, integrate the approved document changes into `main` and verify the final paths and contents.
-- Do not treat an unmerged branch or Pull Request as the canonical documentation location.
+- Do not use other branches as permanent documentation storage.
+- After an approved documentation change, verify the final paths and contents on `main`.
+- The repository documentation is the durable source of project status and handover information; do not rely on chat history as the only record.
 
-## 9. Git and Repository Workflow
+## 9. Git and Repository Workflow — Version 1
 
-- `main` is the stable integration branch.
-- Create a feature branch for each coherent implementation task or milestone.
-- Do not commit unfinished application work directly to `main`.
-- Use Pull Requests for code review and integration.
+- All Version 1 work is performed directly on `main`.
+- Do not create feature branches or use Pull Requests as the normal Version 1 workflow.
+- Do not commit work outside the approved specification.
 - Do not force-push, reset, or rewrite shared branch history.
-- Do not merge Pull Requests without explicit approval.
 - Do not create official releases or modify signing/release configuration without explicit approval.
 - Keep commits focused and use descriptive English commit messages.
 
@@ -109,7 +107,7 @@ Do not add major frameworks, remote services, or architectural layers without ap
 
 ### 10.3 Mandatory Phase Completion Verification
 
-At the end of every Phase, run and record the applicable full verification set:
+At the end of every Phase, run and record the full applicable verification set:
 - Full Android project build.
 - Automated tests, including applicable unit, database/integration, and UI/instrumentation tests.
 - Android Emulator verification, including installation, launch, and the Phase's critical user flows.
@@ -117,11 +115,31 @@ At the end of every Phase, run and record the applicable full verification set:
 
 A Phase is not complete until all required checks pass and evidence is recorded. A failed or unexecuted required check means the Phase is not accepted; report it as failed or blocked, not passed.
 
-### 10.4 Final Verification
+### 10.4 Progress Recording After Every Successful Build
+
+- Every successful build must be followed by an update to the task table or roadmap on `main`.
+- Record only work and results supported by the actual build/test evidence.
+- Mark completed tasks, in-progress tasks, and pending tasks accurately.
+- Identify the next concrete task or acceptance item.
+- If a build fails or is blocked, record that outcome and the reason; never mark the affected work as complete.
+
+### 10.5 Mandatory Phase Closeout and Handover
+
+Before closing any Phase, create or update a durable handover record on `main` containing:
+1. Phase name and current acceptance status.
+2. Work completed and key decisions made.
+3. Changed files and important implementation locations.
+4. Exact build/test commands or workflow runs, environment, and verifiable results.
+5. Known defects, blockers, limitations, and unfinished work.
+6. The next specific tasks, in execution order, and any prerequisites.
+
+The handover must let a new developer understand the current state and continue without access to the previous chat. A Phase must not be declared complete until its required verification evidence and handover record are present.
+
+### 10.6 Final Verification
 
 During Phase 6, perform full-system verification and manual checks on agreed real Android devices in addition to the required build, automated tests, emulator checks, and CI.
 
-### 10.5 Test Evidence
+### 10.7 Test Evidence
 
 - Add unit tests for financial calculations and input validation.
 - Add database tests for persistence and retrieval behavior.
@@ -138,5 +156,4 @@ For each task, report:
 3. Files/areas affected.
 4. Tests executed and their actual outcomes.
 5. Remaining risks, limitations, or setup steps.
-
-Provide complete code for changed/new implementation areas when handing code to the project owner.
+6. Current task status and the next action.
