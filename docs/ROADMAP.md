@@ -33,7 +33,7 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 |---|---|---|---|
 | 0 | Project Foundation and Governance | Deliverables complete; acceptance BLOCKED | Required Android build, automated tests, CI, and emulator evidence cannot run until the Android project/build configuration exists; see `docs/PHASE_0_HANDOVER.md` |
 | 1 | Requirements and Technical Design | Design deliverables complete; acceptance BLOCKED | Required Android build, automated tests, CI, and Emulator verification cannot run until the Android project exists; see `docs/PHASE_1_SPECIFICATION.md` and `docs/PHASE_1_HANDOVER.md` |
-| 2 | Android Application Foundation | Foundation implementation committed; Build and JVM Unit Tests PASS on run #5; acceptance BLOCKED pending Emulator instrumentation verification | Review run #5 Emulator result and complete any required fixes; see `docs/PHASE_2_HANDOVER.md` |
+| 2 | Android Application Foundation | Foundation implementation committed; Debug Build and JVM Unit Tests PASS on run #5; Emulator instrumentation BLOCKED by Linux runner virtualization/ADB responsiveness; KVM configuration correction committed, awaiting verification | Review the KVM-enabled CI run and complete Emulator instrumentation verification; see `docs/PHASE_2_HANDOVER.md` |
 | 3 | Income and Expense Recording | Planned | Implement approved income and expense flows |
 | 4 | Transaction History | Planned | Implement history based on approved transaction specification |
 | 5 | Dashboard, Summaries, and Charts | Planned | Implement period summaries and charts |
@@ -110,9 +110,10 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 - The toolchain baseline uses AGP 9.4.1, Kotlin 2.5.0, Gradle 9.6.0, JDK 17, compileSdk 37.2 (minorApiLevel 2), targetSdk 36, minSdk 26, Compose BOM 2026.12.00, Room 2.8.5, and KSP 2.3.10.
 - Workflow runs #1–#3 exposed and fixed SDK setup and compile SDK configuration issues; no Build or test results were claimed from those failed preflight attempts.
 - Workflow run #4 (`49290444905`, commit `e62ba97d57cee70f2a136c41f10c7c2431e42753`): SDK setup, API 37.2 installation, Debug Build, and JVM Unit Tests passed; Emulator startup failed because Linux hardware acceleration was unavailable and the emulator rejected software CPU emulation without `ANDROID_I_WANT_MY_TCG=yes`.
-- Workflow fix committed as `b18ad2c675504a766688d9b030cf747de34b746d`: set `ANDROID_I_WANT_MY_TCG: "yes"` only for the Emulator runner step. No test was skipped or weakened.
-- Workflow run #5 (`49293939449`, commit `b18ad2c675504a766688d9b030cf747de34b746d`): SDK setup, API 37.2 installation, `clean testDebugUnitTest assembleDebug`, and JVM Unit Tests **PASSED**. Emulator instrumentation step is **IN PROGRESS**; Phase 2 acceptance remains BLOCKED until its result and app launch evidence are reviewed.
-- The next action is to verify run #5's Emulator instrumentation result. Do not treat the committed implementation as accepted before all required checks pass.
+- Workflow correction commit `b18ad2c675504a766688d9b030cf747de34b746d` enabled `ANDROID_I_WANT_MY_TCG=yes`. Run #5 showed that software emulation allowed the emulator process to start, but ADB shell property queries remained unresponsive and Gradle reported `Unknown API Level` / `ShellCommandUnresponsiveException`; instrumentation did not pass.
+- Workflow correction commit `e75646a4ca97dfcef7f9207eb9fb117b330ce059` enables KVM device permissions on the Linux runner, verifies `/dev/kvm`, and explicitly allows hardware acceleration for the Emulator. No tests, API levels, or acceptance requirements were reduced.
+- The KVM-enabled workflow run triggered by this correction is pending verification. Phase 2 acceptance remains BLOCKED until Emulator instrumentation and app launch evidence pass.
+- The next action is to review the KVM-enabled workflow run and correct any remaining infrastructure or actual test failures. Do not treat the committed implementation as accepted before all required checks pass.
 - See `docs/PHASE_2_HANDOVER.md` for changed files, exact commands, environment constraints, and next steps.
 
 ### Acceptance criteria
