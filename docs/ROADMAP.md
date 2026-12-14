@@ -34,7 +34,7 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 | 0 | Project Foundation and Governance | Deliverables complete; acceptance BLOCKED | Required Android build, automated tests, CI, and emulator evidence cannot run until the Android project/build configuration exists; see `docs/PHASE_0_HANDOVER.md` |
 | 1 | Requirements and Technical Design | Design deliverables complete; acceptance BLOCKED | Required Android build, automated tests, CI, and Emulator verification cannot run until the Android project exists; see `docs/PHASE_1_SPECIFICATION.md` and `docs/PHASE_1_HANDOVER.md` |
 | 2 | Android Application Foundation | **ACCEPTED** — Debug Build, JVM Unit Tests, and API 36 Android Emulator instrumentation all PASS on run #6 | Proceed to Phase 3 — Income and Expense Recording; see `docs/PHASE_2_HANDOVER.md` |
-| 3 | Income and Expense Recording | Planned | Implement approved income and expense flows |
+| 3 | Income and Expense Recording | In progress — Debug Build and JVM Unit Tests PASS on run #7; Emulator verification pending | Complete Phase 3 instrumentation and Emulator verification; see run 49404916971 |
 | 4 | Transaction History | Planned | Implement history based on approved transaction specification |
 | 5 | Dashboard, Summaries, and Charts | Planned | Implement period summaries and charts |
 | 6 | Verification and Trial Build | Planned | Execute full-system verification and prepare an approved trial build |
@@ -126,13 +126,21 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 
 ## Phase 3 — Income and Expense Recording
 
-**Status:** Planned
+**Status:** In progress — implementation committed; Debug Build and JVM Unit Tests passed; full Emulator verification is still running.
 
 ### Work
 - Build income entry.
 - Build expense entry.
 - Validate and persist records.
 - Show save success and actionable error states.
+
+### Implementation and verification status
+- Commit 9b34e498a5ae3653ec7ff6f3813b130f34e656b1 adds the income/expense entry screens, exact THB-to-satang validation, Bangkok-date default and date selection, Room repository persistence, save-in-progress guarding, and success/error feedback.
+- Added unit tests for exact decimal parsing, malformed/negative/zero/overflow values, description validation, and note normalization.
+- Added Room instrumentation coverage for repository persistence and normalized transaction fields; expanded UI instrumentation to save income, save expense, and reject invalid input without inserting a row.
+- Updated the Phase Verification workflow push paths so app, Gradle, and workflow changes trigger the same full verification suite. Test scope and emulator configuration were not reduced.
+- GitHub Actions run #7 (49404916971, tested commit 9b34e498a5ae3653ec7ff6f3813b130f34e656b1): Debug Build, JVM Unit Tests, SDK setup, and KVM setup are PASS. Android Emulator instrumentation is IN PROGRESS; Phase 3 is not yet accepted.
+- Run URL: https://github.com/phukthaisongp1-collab/BIZORA/actions/runs/49404916971
 
 ### Acceptance criteria
 - Valid income and expense records can be saved.
