@@ -96,7 +96,7 @@ Actual results at handover creation:
 
 ## 5. Outstanding Items and Risks
 
-1. Verify the next GitHub Actions run after updating the compile SDK to API 37.2 and installing `platforms;android-37.2`.
+1. Review the active GitHub Actions run #4 (`49290444905`) and verify the Android Emulator instrumentation result.
 2. Fix any actual build or test failures without weakening tests.
 3. Room KSP generated the version 1 schema during workflow run #3; the generated file has been committed at `app/schemas/com.bizora.app.data.local.BizoraDatabase/1.json`. Reconfirm it after the next successful build.
 4. Confirm APK installation, app launch, and Compose screen visibility on the API 36 emulator.

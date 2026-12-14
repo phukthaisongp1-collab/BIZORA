@@ -108,7 +108,8 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 ### Implementation and verification status
 - Android application foundation, Gradle Wrapper, Compose entry screen, Room v1 schema model, DAO, application database provider, unit-test setup, and instrumentation tests have been committed to `main`.
 - The toolchain baseline uses AGP 9.4.1, Kotlin 2.5.0, Gradle 9.6.0, JDK 17, compileSdk 37.2 (minorApiLevel 2), targetSdk 36, minSdk 26, Compose BOM 2026.12.00, Room 2.8.5, and KSP 2.3.10.
-- Workflow run #1 (`49289625866`) failed because setup-android requested the obsolete `tools` package. Workflow run #2 (`49289824319`) failed because the SDK package identifier was incorrect; `platforms;android-37.0` fixed SDK setup. Workflow run #3 (`49290054766`) reached Gradle but failed AAR metadata validation because Compose 1.13.1 requires API 37.1 or later while the project compiled against 37.0. The project and workflow now target API 37.2 (`minorApiLevel = 2`); targetSdk remains 36. A follow-up run is required. No automated test or Emulator PASS has been recorded.
+- Workflow runs #1–#3 exposed and fixed SDK setup and compile SDK configuration issues; no Build or test results were claimed from those failed preflight attempts.
+- Workflow run #4 (`49290444905`, commit `e62ba97d57cee70f2a136c41f10c7c2431e42753`): Android SDK setup passed, API 37.2 installation passed, and `clean testDebugUnitTest assembleDebug` **PASSED**. Android Emulator instrumentation is still in progress; Phase 2 acceptance remains BLOCKED pending that result.
 - Full Build, automated tests, and Emulator verification must be confirmed from the follow-up workflow run. Do not treat the committed implementation as accepted before those results are verified.
 - See `docs/PHASE_2_HANDOVER.md` for changed files, exact commands, environment constraints, and next steps.
 
