@@ -33,7 +33,7 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 |---|---|---|---|
 | 0 | Project Foundation and Governance | Deliverables complete; acceptance BLOCKED | Required Android build, automated tests, CI, and emulator evidence cannot run until the Android project/build configuration exists; see `docs/PHASE_0_HANDOVER.md` |
 | 1 | Requirements and Technical Design | Design deliverables complete; acceptance BLOCKED | Required Android build, automated tests, CI, and Emulator verification cannot run until the Android project exists; see `docs/PHASE_1_SPECIFICATION.md` and `docs/PHASE_1_HANDOVER.md` |
-| 2 | Android Application Foundation | Planned | Create the Android project after Phase 1 approval |
+| 2 | Android Application Foundation | Foundation implementation committed; acceptance BLOCKED pending full verification | Review the Phase 2 CI run and complete any required fixes; see `docs/PHASE_2_HANDOVER.md` |
 | 3 | Income and Expense Recording | Planned | Implement approved income and expense flows |
 | 4 | Transaction History | Planned | Implement history based on approved transaction specification |
 | 5 | Dashboard, Summaries, and Charts | Planned | Implement period summaries and charts |
@@ -96,7 +96,7 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 
 ## Phase 2 — Android Application Foundation
 
-**Status:** Planned
+**Status:** Foundation implementation committed; formal acceptance BLOCKED pending full Build, automated tests, and Emulator verification.
 
 ### Work
 - Create the Android project and Gradle configuration.
@@ -104,6 +104,12 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 - Configure Room.
 - Establish package structure and app navigation.
 - Add baseline build and test configuration.
+
+### Implementation and verification status
+- Android application foundation, Gradle Wrapper, Compose entry screen, Room v1 schema model, DAO, application database provider, unit-test setup, and instrumentation tests have been committed to `main`.
+- The toolchain baseline uses AGP 9.4.1, Kotlin 2.5.0, Gradle 9.6.0, JDK 17, compileSdk 37, targetSdk 36, minSdk 26, Compose BOM 2026.12.00, Room 2.8.5, and KSP 2.3.10.
+- Full Build, automated tests, and Emulator verification must be confirmed from the Phase 2 workflow run. Do not treat the committed implementation as accepted before those results are verified.
+- See `docs/PHASE_2_HANDOVER.md` for changed files, exact commands, environment constraints, and next steps.
 
 ### Acceptance criteria
 - Project builds successfully.

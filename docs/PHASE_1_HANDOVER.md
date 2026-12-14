@@ -68,12 +68,16 @@ No build or test PASS is claimed.
 - Use Room migrations; do not enable destructive migration fallback.
 - Preserve the protected testing standard.
 
+### Phase 2 Toolchain Compatibility Correction (2026-12-14)
+
+During Phase 2 setup, the original AGP 9.5.0 / Kotlin 2.5.0 combination was checked against the official Kotlin Gradle Plugin compatibility matrix. Kotlin 2.5.0 lists AGP support through 9.4.1, not 9.5.0. The implementation baseline was therefore corrected in `docs/PHASE_1_SPECIFICATION.md` to AGP 9.4.1. AGP 9.4.1 supports Gradle 9.6.0, JDK 17, and API level 37. KSP 2.3.x is independent of the Kotlin version and satisfies the AGP 9.x KSP runtime constraint. This is a compatibility correction, not a product-scope change.
+
 ## 5. Remaining Blockers and Risks
 
 1. Formal Phase 1 acceptance is blocked by unavailable mandatory verification.
 2. Phase 0 remains BLOCKED for the same foundational reason; its required verification must be revisited when the Android project and verification infrastructure exist.
 3. The selected toolchain must be checked as a compatible set during Phase 2 build setup. If a selected version is unavailable or incompatible, record evidence and resolve before proceeding; do not silently substitute versions.
-4. CI workflow creation remains subject to the project's authorization rules.
+4. The Phase 2 verification workflow was explicitly approved and created on `main`; execution evidence is tracked in the Phase 2 handover.
 5. Backup/export/restore is not part of this MVP and remains a known data portability limitation.
 
 ## 6. Ordered Next Steps

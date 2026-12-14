@@ -174,7 +174,7 @@ The following stable toolchain is selected as the starting baseline. Pin exact v
 | Component | Selected version / setting |
 |---|---|
 | Language | Kotlin 2.5.0 |
-| Android Gradle Plugin | 9.5.0 |
+| Android Gradle Plugin | 9.4.1 |
 | Gradle Wrapper | 9.6.0 |
 | JDK | 17 |
 | compileSdk | 37 |
@@ -185,6 +185,8 @@ The following stable toolchain is selected as the starting baseline. Pin exact v
 | KSP | 2.3.10 |
 
 Use the stable Compose BOM rather than pinning individual Compose artifacts independently. Use KSP for Room compiler processing. Do not add dependency-injection, networking, analytics, crash-reporting, advertising, or other major frameworks in the MVP unless a separate approved need is established.
+
+Compatibility correction recorded during Phase 2 (2026-12-14): Android Gradle Plugin is pinned to 9.4.1 rather than the initially listed 9.5.0. Kotlin 2.5.0's official compatibility matrix supports AGP through 9.4.1, while AGP 9.4.1 supports Gradle 9.6.0, JDK 17, and API level 37. This keeps the selected Kotlin, Gradle, JDK, and compileSdk requirements compatible without changing the product or SDK targets.
 
 The selected minimum SDK is API 26 to establish a practical baseline for the first release. Revisit only if device-compatibility evidence in Phase 2 or trial testing demonstrates a material need.
 

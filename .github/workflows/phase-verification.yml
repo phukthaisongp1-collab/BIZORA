@@ -1,6 +1,11 @@
 name: BIZORA Phase Verification
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/phase-verification.yml"
   workflow_dispatch:
     inputs:
       phase:
@@ -61,6 +66,10 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
+      - name: Install compile SDK and build tools
+        shell: bash
+        run: sdkmanager --install "platforms;android-37" "build-tools;36.0.0"
+
       - name: Build and run unit tests
         shell: bash
         run: |
@@ -76,3 +85,17 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: ./gradlew --no-daemon connectedDebugAndroidTest
+
+      - name: Upload build and test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bizora-phase-verification-evidence
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/test-results/testDebugUnitTest/**
+            app/build/reports/tests/testDebugUnitTest/**
+            app/build/outputs/androidTest-results/connected/**
+            app/schemas/**
+          if-no-files-found: warn
+          retention-days: 14
