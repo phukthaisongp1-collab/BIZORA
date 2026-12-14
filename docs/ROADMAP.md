@@ -31,7 +31,7 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 
 | Phase | Name | Status | Next action |
 |---|---|---|---|
-| 0 | Project Foundation and Governance | In progress | Confirm foundation and governance acceptance |
+| 0 | Project Foundation and Governance | Deliverables complete; acceptance BLOCKED | Required Android build, automated tests, CI, and emulator evidence cannot run until the Android project/build configuration exists; see `docs/PHASE_0_HANDOVER.md` |
 | 1 | Requirements and Technical Design | Planned | Define transaction fields and financial/date rules |
 | 2 | Android Application Foundation | Planned | Create the Android project after Phase 1 approval |
 | 3 | Income and Expense Recording | Planned | Implement approved income and expense flows |
@@ -41,7 +41,7 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 
 ## Phase 0 — Project Foundation and Governance
 
-**Status:** In progress
+**Status:** Deliverables complete; phase acceptance BLOCKED pending mandatory verification.
 
 ### Work
 - Establish project overview, development rules, and roadmap.
@@ -59,6 +59,13 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 - Build, CI, automated testing, emulator, and phase-completion verification expectations are documented.
 - Every successful build has a corresponding progress update.
 - Every closed Phase has a durable handover record on `main`.
+
+### Phase 0 Verification Result
+- Documentation and governance deliverables are present on `main`.
+- The repository currently has no Android project files or Gradle wrapper; checks for `settings.gradle.kts`, `build.gradle.kts`, `gradlew`, and `app/build.gradle.kts` returned GitHub 404 Not Found.
+- No CI workflow file was found at `.github/workflows/ci.yml`, and no push-triggered workflow run was returned for the latest documentation commit.
+- Full Android build, automated application tests, CI validation, and Emulator installation/launch checks therefore remain **BLOCKED / NOT RUN**. They are not marked PASS and have not been waived.
+- See `docs/PHASE_0_HANDOVER.md` for evidence and the exact continuation steps.
 
 ## Phase 1 — Requirements and Technical Design
 
