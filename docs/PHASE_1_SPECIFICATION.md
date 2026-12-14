@@ -177,7 +177,7 @@ The following stable toolchain is selected as the starting baseline. Pin exact v
 | Android Gradle Plugin | 9.4.1 |
 | Gradle Wrapper | 9.6.0 |
 | JDK | 17 |
-| compileSdk | 37 |
+| compileSdk | 37 (minor API level 2 when required by stable Compose libraries) |
 | targetSdk | 36 |
 | minSdk | 26 |
 | Jetpack Compose BOM | 2026.12.00 |
@@ -186,7 +186,7 @@ The following stable toolchain is selected as the starting baseline. Pin exact v
 
 Use the stable Compose BOM rather than pinning individual Compose artifacts independently. Use KSP for Room compiler processing. Do not add dependency-injection, networking, analytics, crash-reporting, advertising, or other major frameworks in the MVP unless a separate approved need is established.
 
-Compatibility correction recorded during Phase 2 (2026-12-14): Android Gradle Plugin is pinned to 9.4.1 rather than the initially listed 9.5.0. Kotlin 2.5.0's official compatibility matrix supports AGP through 9.4.1, while AGP 9.4.1 supports Gradle 9.6.0, JDK 17, and API level 37. This keeps the selected Kotlin, Gradle, JDK, and compileSdk requirements compatible without changing the product or SDK targets.
+Compatibility corrections recorded during Phase 2 (2026-12-14): Android Gradle Plugin is pinned to 9.4.1 rather than the initially listed 9.5.0. Kotlin 2.5.0's official compatibility matrix supports AGP through 9.4.1, while AGP 9.4.1 supports Gradle 9.6.0, JDK 17, and API level 37. The Compose BOM 2026.12.00 resolves Compose 1.13.1 artifacts that require Android API 37.1 or later, so the implementation compiles against API 37.2 using the AGP minor API level setting while keeping the base compile API at 37. The targetSdk remains 36. This keeps the selected Kotlin, Gradle, JDK, Compose, and compile SDK requirements compatible without changing the product or device support targets.
 
 The selected minimum SDK is API 26 to establish a practical baseline for the first release. Revisit only if device-compatibility evidence in Phase 2 or trial testing demonstrates a material need.
 

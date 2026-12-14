@@ -33,7 +33,7 @@ No income/expense entry UI, dashboard calculations, reporting, charts, networkin
 | Android Gradle Plugin | 9.4.1 |
 | Gradle Wrapper | 9.6.0 |
 | JDK | 17 |
-| compileSdk | 37 |
+| compileSdk | 37.2 (minorApiLevel 2) |
 | targetSdk | 36 |
 | minSdk | 26 |
 | Compose BOM | 2026.12.00 |
@@ -41,7 +41,7 @@ No income/expense entry UI, dashboard calculations, reporting, charts, networkin
 | KSP | 2.3.10 |
 | Application ID | `com.bizora.app` |
 
-AGP was corrected from 9.5.0 to 9.4.1 because Kotlin 2.5.0's published compatibility matrix lists AGP support through 9.4.1. AGP 9.4 supports API 37 and requires Gradle 9.6.0 and JDK 17. KSP 2.3.x is no longer tied to a Kotlin version and satisfies the AGP 9.x KSP runtime constraint. Product scope and Android SDK targets were not changed.
+AGP was corrected from 9.5.0 to 9.4.1 because Kotlin 2.5.0's published compatibility matrix lists AGP support through 9.4.1. AGP 9.4 supports API 37 and requires Gradle 9.6.0 and JDK 17. The Compose BOM 2026.12.00 resolves artifacts requiring API 37.1+, so compileSdk is set to API 37.2 with the AGP minorApiLevel setting; targetSdk remains 36. KSP 2.3.x is no longer tied to a Kotlin version and satisfies the AGP 9.x KSP runtime constraint. Product scope and Android SDK targets were not changed.
 
 ## 3. Important Files
 
@@ -89,12 +89,13 @@ Actual results at handover creation:
 - Because SDK setup failed, the compile SDK installation, Gradle Build/unit-test step, and Emulator instrumentation step were skipped. They were **NOT RUN**, not passed.
 - Workflow correction 1: request `platform-tools` only; this fixed the obsolete `tools` package failure.
 - GitHub Actions run #2: **FAILURE** at `Install compile SDK and build tools` (run ID `49289824319`). The SDK repository did not contain the package path `platforms;android-37`; logs reported `Warning: Failed to find package 'platforms;android-37'`.
-- Android 17 API 37's SDK package path is `platforms;android-37.0`; workflow corrected to use that package name. Gradle Build/unit tests and Emulator instrumentation remained skipped in run #2.
+- Android 17's minor API platform packages use explicit minor identifiers. Workflow corrected to install `platforms;android-37.0`; this allowed SDK setup to pass.
+- GitHub Actions run #3: **FAILURE** at `Build and run unit tests` (run ID `49290054766`). `:app:checkDebugAarMetadata` reported six Compose 1.13.1 artifacts require API 37.1 or later, while the project compiled against API 37.0. The workflow and app configuration are being updated to compile against API 37.2 (`minorApiLevel = 2`) and install `platforms;android-37.2`. Unit tests and Emulator tests did not run because the build stopped at AAR metadata validation.
 - No Build, test, or Emulator PASS is claimed.
 
 ## 5. Outstanding Items and Risks
 
-1. Verify the next GitHub Actions run after correcting the API 37 SDK package identifier to `platforms;android-37.0`.
+1. Verify the next GitHub Actions run after updating the compile SDK to API 37.2 and installing `platforms;android-37.2`.
 2. Fix any actual build or test failures without weakening tests.
 3. Confirm Room KSP schema output is generated under `app/schemas/` and commit the generated version 1 schema after a successful build.
 4. Confirm APK installation, app launch, and Compose screen visibility on the API 36 emulator.
@@ -103,7 +104,7 @@ Actual results at handover creation:
 
 ## 6. Ordered Next Steps
 
-1. Check the next workflow run triggered by the API 37 SDK package identifier correction.
+1. Check the next workflow run triggered by the API 37.2 compile SDK correction.
 2. If failed, inspect logs and correct the underlying source/configuration issue.
 3. Re-run the required full verification after fixes using the manual workflow dispatch.
 4. Add generated Room schema JSON to `app/schemas/`.
