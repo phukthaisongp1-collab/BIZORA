@@ -32,7 +32,7 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 | Phase | Name | Status | Next action |
 |---|---|---|---|
 | 0 | Project Foundation and Governance | Deliverables complete; acceptance BLOCKED | Required Android build, automated tests, CI, and emulator evidence cannot run until the Android project/build configuration exists; see `docs/PHASE_0_HANDOVER.md` |
-| 1 | Requirements and Technical Design | Planned | Define transaction fields and financial/date rules |
+| 1 | Requirements and Technical Design | Design deliverables complete; acceptance BLOCKED | Required Android build, automated tests, CI, and Emulator verification cannot run until the Android project exists; see `docs/PHASE_1_SPECIFICATION.md` and `docs/PHASE_1_HANDOVER.md` |
 | 2 | Android Application Foundation | Planned | Create the Android project after Phase 1 approval |
 | 3 | Income and Expense Recording | Planned | Implement approved income and expense flows |
 | 4 | Transaction History | Planned | Implement history based on approved transaction specification |
@@ -69,7 +69,7 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 
 ## Phase 1 — Requirements and Technical Design
 
-**Status:** Planned
+**Status:** Design deliverables complete; formal acceptance BLOCKED pending mandatory verification.
 
 ### Work
 - Define income and expense transaction fields.
@@ -79,6 +79,12 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 - Define local database entities and data access.
 - Define dashboard and transaction screen flows.
 - Confirm Android SDK and dependency versions.
+- See `docs/PHASE_1_SPECIFICATION.md` for the complete approved baseline.
+
+### Verification result
+- Specification and handover records are present on `main`.
+- Android build, automated tests, CI, and Emulator verification remain BLOCKED / NOT RUN because no Android project or CI workflow exists. No verification requirement has been waived.
+- See `docs/PHASE_1_HANDOVER.md` for details and ordered next steps.
 
 ### Acceptance criteria
 - Approved transaction specification exists.
