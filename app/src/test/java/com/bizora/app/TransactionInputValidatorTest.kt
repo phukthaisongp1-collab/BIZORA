@@ -1,8 +1,13 @@
 package com.bizora.app
 
+import com.bizora.app.domain.time.BusinessDateProvider
 import com.bizora.app.domain.validation.TransactionInputField
 import com.bizora.app.domain.validation.TransactionInputValidator
 import com.bizora.app.domain.validation.TransactionValidationResult
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -58,5 +63,20 @@ class TransactionInputValidatorTest {
             TransactionInputField.AMOUNT,
             (result as TransactionValidationResult.Invalid).field
         )
+    }
+
+    @Test
+    fun businessDateUsesBangkokCalendarBoundary() {
+        val beforeBangkokMidnight = Clock.fixed(
+            Instant.parse("2026-12-14T16:59:59Z"),
+            ZoneOffset.UTC
+        )
+        val afterBangkokMidnight = Clock.fixed(
+            Instant.parse("2026-12-14T17:00:00Z"),
+            ZoneOffset.UTC
+        )
+
+        assertEquals(LocalDate.of(2026, 12, 14), BusinessDateProvider.today(beforeBangkokMidnight))
+        assertEquals(LocalDate.of(2026, 12, 15), BusinessDateProvider.today(afterBangkokMidnight))
     }
 }

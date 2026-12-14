@@ -36,15 +36,13 @@ import androidx.compose.ui.unit.dp
 import com.bizora.app.data.local.TransactionType
 import com.bizora.app.data.repository.RoomTransactionRepository
 import com.bizora.app.data.repository.TransactionRepository
+import com.bizora.app.domain.time.BusinessDateProvider
 import com.bizora.app.domain.validation.TransactionInputValidator
 import com.bizora.app.domain.validation.TransactionValidationResult
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlinx.coroutines.launch
-
-private val businessZone: ZoneId = ZoneId.of("Asia/Bangkok")
 
 class MainActivity : ComponentActivity() {
 
@@ -186,7 +184,7 @@ private fun TransactionEntryScreen(
     var amount by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
-    var selectedDate by remember { mutableStateOf(LocalDate.now(businessZone)) }
+    var selectedDate by remember { mutableStateOf(BusinessDateProvider.today()) }
     var showDatePicker by remember { mutableStateOf(false) }
 
     val title = if (type == TransactionType.INCOME) "บันทึกรายรับ" else "บันทึกรายจ่าย"
