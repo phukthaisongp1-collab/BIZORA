@@ -34,7 +34,7 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 | 0 | Project Foundation and Governance | Deliverables complete; acceptance BLOCKED | Required Android build, automated tests, CI, and emulator evidence cannot run until the Android project/build configuration exists; see `docs/PHASE_0_HANDOVER.md` |
 | 1 | Requirements and Technical Design | Design deliverables complete; acceptance BLOCKED | Required Android build, automated tests, CI, and Emulator verification cannot run until the Android project exists; see `docs/PHASE_1_SPECIFICATION.md` and `docs/PHASE_1_HANDOVER.md` |
 | 2 | Android Application Foundation | **ACCEPTED** — Debug Build, JVM Unit Tests, and API 36 Android Emulator instrumentation all PASS on run #6 | Proceed to Phase 3 — Income and Expense Recording; see `docs/PHASE_2_HANDOVER.md` |
-| 3 | Income and Expense Recording | In progress — Run #7 full verification SUCCESS; latest Bangkok date-boundary test commit is undergoing run #8 | Complete Phase 3 instrumentation and Emulator verification; see run 49404916971 |
+| 3 | Income and Expense Recording | In progress — latest commit run #8 Debug Build and JVM Unit Tests PASS; Android Emulator verification is running | Complete Phase 3 instrumentation and Emulator verification; see run 49404916971 |
 | 4 | Transaction History | Planned | Implement history based on approved transaction specification |
 | 5 | Dashboard, Summaries, and Charts | Planned | Implement period summaries and charts |
 | 6 | Verification and Trial Build | Planned | Execute full-system verification and prepare an approved trial build |
@@ -140,6 +140,7 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 - Added Room instrumentation coverage for repository persistence and normalized transaction fields; expanded UI instrumentation to save income, save expense, and reject invalid input without inserting a row.
 - Updated the Phase Verification workflow push paths so app, Gradle, and workflow changes trigger the same full verification suite. Test scope and emulator configuration were not reduced.
 - GitHub Actions run #7 (49404916971, tested commit 9b34e498a5ae3653ec7ff6f3813b130f34e656b1): **SUCCESS**. Debug Build, JVM Unit Tests, SDK setup, KVM setup, Android Emulator instrumentation, and evidence artifact upload all completed successfully.
+- Latest commit run #8 (49405496827, tested commit 5df893a198dfb7924bc533bf698de7a573d2fc52): Debug Build and JVM Unit Tests **PASS**, including the Bangkok midnight date-boundary test. Emulator verification is **IN PROGRESS**.
 - Evidence artifact ID 16815147539 (13,085,002 bytes), expires 2026-12-28.
 - Run URL: https://github.com/phukthaisongp1-collab/BIZORA/actions/runs/49404916971
 - Follow-up commit 5df893a198dfb7924bc533bf698de7a573d2fc52 extracts the Asia/Bangkok business-date provider and adds a boundary test around Bangkok midnight. GitHub Actions run #8 (49405496827) is now verifying this latest commit; Phase 3 is not yet accepted until run #8 completes successfully.
