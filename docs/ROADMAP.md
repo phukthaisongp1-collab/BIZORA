@@ -33,7 +33,7 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 |---|---|---|---|
 | 0 | Project Foundation and Governance | Deliverables complete; acceptance BLOCKED | Required Android build, automated tests, CI, and emulator evidence cannot run until the Android project/build configuration exists; see `docs/PHASE_0_HANDOVER.md` |
 | 1 | Requirements and Technical Design | Design deliverables complete; acceptance BLOCKED | Required Android build, automated tests, CI, and Emulator verification cannot run until the Android project exists; see `docs/PHASE_1_SPECIFICATION.md` and `docs/PHASE_1_HANDOVER.md` |
-| 2 | Android Application Foundation | Foundation implementation committed; acceptance BLOCKED pending full verification | Review the Phase 2 CI run and complete any required fixes; see `docs/PHASE_2_HANDOVER.md` |
+| 2 | Android Application Foundation | Foundation implementation committed; Build and JVM Unit Tests PASS on run #5; acceptance BLOCKED pending Emulator instrumentation verification | Review run #5 Emulator result and complete any required fixes; see `docs/PHASE_2_HANDOVER.md` |
 | 3 | Income and Expense Recording | Planned | Implement approved income and expense flows |
 | 4 | Transaction History | Planned | Implement history based on approved transaction specification |
 | 5 | Dashboard, Summaries, and Charts | Planned | Implement period summaries and charts |
@@ -109,8 +109,10 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 - Android application foundation, Gradle Wrapper, Compose entry screen, Room v1 schema model, DAO, application database provider, unit-test setup, and instrumentation tests have been committed to `main`.
 - The toolchain baseline uses AGP 9.4.1, Kotlin 2.5.0, Gradle 9.6.0, JDK 17, compileSdk 37.2 (minorApiLevel 2), targetSdk 36, minSdk 26, Compose BOM 2026.12.00, Room 2.8.5, and KSP 2.3.10.
 - Workflow runs #1–#3 exposed and fixed SDK setup and compile SDK configuration issues; no Build or test results were claimed from those failed preflight attempts.
-- Workflow run #4 (`49290444905`, commit `e62ba97d57cee70f2a136c41f10c7c2431e42753`): Android SDK setup passed, API 37.2 installation passed, and `clean testDebugUnitTest assembleDebug` **PASSED**. Android Emulator instrumentation is still in progress; Phase 2 acceptance remains BLOCKED pending that result.
-- Full Build, automated tests, and Emulator verification must be confirmed from the follow-up workflow run. Do not treat the committed implementation as accepted before those results are verified.
+- Workflow run #4 (`49290444905`, commit `e62ba97d57cee70f2a136c41f10c7c2431e42753`): SDK setup, API 37.2 installation, Debug Build, and JVM Unit Tests passed; Emulator startup failed because Linux hardware acceleration was unavailable and the emulator rejected software CPU emulation without `ANDROID_I_WANT_MY_TCG=yes`.
+- Workflow fix committed as `b18ad2c675504a766688d9b030cf747de34b746d`: set `ANDROID_I_WANT_MY_TCG: "yes"` only for the Emulator runner step. No test was skipped or weakened.
+- Workflow run #5 (`49293939449`, commit `b18ad2c675504a766688d9b030cf747de34b746d`): SDK setup, API 37.2 installation, `clean testDebugUnitTest assembleDebug`, and JVM Unit Tests **PASSED**. Emulator instrumentation step is **IN PROGRESS**; Phase 2 acceptance remains BLOCKED until its result and app launch evidence are reviewed.
+- The next action is to verify run #5's Emulator instrumentation result. Do not treat the committed implementation as accepted before all required checks pass.
 - See `docs/PHASE_2_HANDOVER.md` for changed files, exact commands, environment constraints, and next steps.
 
 ### Acceptance criteria
