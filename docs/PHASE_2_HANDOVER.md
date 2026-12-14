@@ -85,12 +85,14 @@ Actual results at handover creation:
 - Local Gradle build: **BLOCKED / NOT RUN**.
 - Local unit tests: **BLOCKED / NOT RUN**.
 - Local Emulator/instrumentation tests: **BLOCKED / NOT RUN**.
-- GitHub Actions: configured to run from the Phase 2 workflow-file change; the run result must be checked before acceptance.
+- GitHub Actions run #1: **FAILURE** at `Set up Android SDK` (run ID `49289625866`). The action attempted to install the obsolete SDK package `tools`; the log reported `Warning: Failed to find package 'tools'` and the SDK setup step exited with code 1.
+- Because SDK setup failed, the compile SDK installation, Gradle Build/unit-test step, and Emulator instrumentation step were skipped. They were **NOT RUN**, not passed.
+- Workflow corrected to request `platform-tools` only; the next workflow run must confirm SDK setup and proceed to Build/tests/Emulator.
 - No Build, test, or Emulator PASS is claimed.
 
 ## 5. Outstanding Items and Risks
 
-1. Verify the GitHub Actions run for this commit and inspect all job steps/logs.
+1. Verify the follow-up GitHub Actions run after the Android SDK setup correction and inspect all job steps/logs.
 2. Fix any actual build or test failures without weakening tests.
 3. Confirm Room KSP schema output is generated under `app/schemas/` and commit the generated version 1 schema after a successful build.
 4. Confirm APK installation, app launch, and Compose screen visibility on the API 36 emulator.
@@ -99,7 +101,7 @@ Actual results at handover creation:
 
 ## 6. Ordered Next Steps
 
-1. Check the workflow run associated with the Phase 2 implementation commit.
+1. Check the follow-up workflow run triggered by the Android SDK setup correction.
 2. If failed, inspect logs and correct the underlying source/configuration issue.
 3. Re-run the required full verification after fixes using the manual workflow dispatch.
 4. Add generated Room schema JSON to `app/schemas/`.

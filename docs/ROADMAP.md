@@ -108,7 +108,8 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 ### Implementation and verification status
 - Android application foundation, Gradle Wrapper, Compose entry screen, Room v1 schema model, DAO, application database provider, unit-test setup, and instrumentation tests have been committed to `main`.
 - The toolchain baseline uses AGP 9.4.1, Kotlin 2.5.0, Gradle 9.6.0, JDK 17, compileSdk 37, targetSdk 36, minSdk 26, Compose BOM 2026.12.00, Room 2.8.5, and KSP 2.3.10.
-- Full Build, automated tests, and Emulator verification must be confirmed from the Phase 2 workflow run. Do not treat the committed implementation as accepted before those results are verified.
+- Initial workflow run #1 (`49289625866`) failed during Android SDK setup because the action requested the obsolete `tools` package; Gradle Build, automated tests, and Emulator steps were skipped. The workflow now requests `platform-tools` only and will run again after this workflow-file update.
+- Full Build, automated tests, and Emulator verification must be confirmed from the follow-up workflow run. Do not treat the committed implementation as accepted before those results are verified.
 - See `docs/PHASE_2_HANDOVER.md` for changed files, exact commands, environment constraints, and next steps.
 
 ### Acceptance criteria
