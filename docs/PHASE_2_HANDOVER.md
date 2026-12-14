@@ -56,6 +56,7 @@ AGP was corrected from 9.5.0 to 9.4.1 because Kotlin 2.5.0's published compatibi
 - `app/src/main/java/com/bizora/app/BizoraApplication.kt` — lazy Room database provider.
 - `app/src/main/java/com/bizora/app/data/local/` — entity, enum, converter, DAO, and database.
 - `app/src/androidTest/` — Room and Compose instrumentation tests.
+- `app/schemas/com.bizora.app.data.local.BizoraDatabase/1.json` — generated Room schema version 1.
 - `app/src/test/` — JVM unit test.
 - `.github/workflows/phase-verification.yml` — full Phase verification workflow.
 - `docs/PHASE_1_SPECIFICATION.md` — corrected compatible toolchain baseline.
@@ -97,7 +98,7 @@ Actual results at handover creation:
 
 1. Verify the next GitHub Actions run after updating the compile SDK to API 37.2 and installing `platforms;android-37.2`.
 2. Fix any actual build or test failures without weakening tests.
-3. Confirm Room KSP schema output is generated under `app/schemas/` and commit the generated version 1 schema after a successful build.
+3. Room KSP generated the version 1 schema during workflow run #3; the generated file has been committed at `app/schemas/com.bizora.app.data.local.BizoraDatabase/1.json`. Reconfirm it after the next successful build.
 4. Confirm APK installation, app launch, and Compose screen visibility on the API 36 emulator.
 5. Review full verification evidence and update this handover and Roadmap with exact run ID, commit SHA, results, and remaining limitations.
 6. Revisit Phase 0 and Phase 1 blocked verification status when evidence supports it; do not automatically mark either accepted.
@@ -107,7 +108,7 @@ Actual results at handover creation:
 1. Check the next workflow run triggered by the API 37.2 compile SDK correction.
 2. If failed, inspect logs and correct the underlying source/configuration issue.
 3. Re-run the required full verification after fixes using the manual workflow dispatch.
-4. Add generated Room schema JSON to `app/schemas/`.
+4. Verify the committed Room schema JSON remains synchronized with the next successful build.
 5. Update the Phase 2 handover and Roadmap with verified evidence.
 6. Close Phase 2 only after Build, automated tests, Emulator installation/launch, and required Phase 2 acceptance checks all pass.
 7. Begin Phase 3 income/expense recording only after Phase 2 acceptance.
