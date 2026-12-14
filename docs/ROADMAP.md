@@ -2,6 +2,22 @@
 
 This roadmap describes the planned sequence for the first Android MVP. A milestone is not complete until its acceptance criteria are met and verified. Scope changes require approval.
 
+## Version 1 Repository Workflow
+
+- All Version 1 development is performed directly on `main`.
+- Do not create feature branches or use Pull Requests as the normal workflow.
+- Project documentation and progress records are maintained on `main` only.
+- Do not force-push, reset, or rewrite shared history.
+
+## Progress and Handover Policy
+
+- After every successful build, update this roadmap or the task-status table on `main` with the verified progress.
+- Record completed, in-progress, and pending work separately, and identify the next concrete task.
+- Record the build result and link or identify its verifiable evidence; do not mark work complete based only on an assumption.
+- At the close of every Phase, record the work completed, changed files/locations, decisions, build/test evidence, remaining defects or blockers, and ordered next steps.
+- The handover record must allow another developer to continue without depending on previous chat history.
+- A Phase is not closed until required verification and its handover record are complete.
+
 ## Verification Policy for Every Phase
 
 - During implementation, use targeted lightweight checks for changed areas; do not run a full build and full emulator suite after every small edit.
@@ -11,6 +27,18 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 - Phase 6 additionally requires full-system verification and manual checks on agreed real Android devices.
 - Testing requirements are a protected minimum standard. They may not be reduced without explicit CEO approval.
 
+## Phase Status
+
+| Phase | Name | Status | Next action |
+|---|---|---|---|
+| 0 | Project Foundation and Governance | In progress | Confirm foundation and governance acceptance |
+| 1 | Requirements and Technical Design | Planned | Define transaction fields and financial/date rules |
+| 2 | Android Application Foundation | Planned | Create the Android project after Phase 1 approval |
+| 3 | Income and Expense Recording | Planned | Implement approved income and expense flows |
+| 4 | Transaction History | Planned | Implement history based on approved transaction specification |
+| 5 | Dashboard, Summaries, and Charts | Planned | Implement period summaries and charts |
+| 6 | Verification and Trial Build | Planned | Execute full-system verification and prepare an approved trial build |
+
 ## Phase 0 — Project Foundation and Governance
 
 **Status:** In progress
@@ -19,8 +47,9 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 - Establish project overview, development rules, and roadmap.
 - Confirm Android as the first platform.
 - Confirm Kotlin, Jetpack Compose, and Room as the approved technology direction.
-- Establish branch and Pull Request workflow.
+- Establish the Version 1 main-only workflow.
 - Establish documentation governance and the minimum testing / verification policy.
+- Establish mandatory build-progress updates and phase handover records.
 
 ### Acceptance criteria
 - Project purpose and MVP boundaries are documented.
@@ -28,6 +57,8 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 - Canonical project documents are stored on `main` only.
 - Roadmap and open decisions are visible to the team.
 - Build, CI, automated testing, emulator, and phase-completion verification expectations are documented.
+- Every successful build has a corresponding progress update.
+- Every closed Phase has a durable handover record on `main`.
 
 ## Phase 1 — Requirements and Technical Design
 
@@ -48,6 +79,7 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 - Key UI flows and empty/error states are documented.
 - No unresolved decision blocks implementation.
 - Phase-end full verification is completed and recorded.
+- Phase handover record is complete.
 
 ## Phase 2 — Android Application Foundation
 
@@ -66,6 +98,7 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 - Room database can be initialized.
 - Baseline tests pass.
 - Phase-end full verification is completed and recorded.
+- Phase handover record is complete.
 
 ## Phase 3 — Income and Expense Recording
 
@@ -83,6 +116,7 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 - Saved records remain available after app restart.
 - Automated tests cover validation and persistence.
 - Phase-end full verification is completed and recorded.
+- Phase handover record is complete.
 
 ## Phase 4 — Transaction History
 
@@ -98,6 +132,7 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 - Displayed records match persisted data.
 - Empty and error states are handled.
 - Phase-end full verification is completed and recorded.
+- Phase handover record is complete.
 
 ## Phase 5 — Dashboard, Summaries, and Charts
 
@@ -116,6 +151,7 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 - Charts use the same calculation source as summary totals.
 - Empty periods display correctly.
 - Phase-end full verification is completed and recorded.
+- Phase handover record is complete.
 
 ## Phase 6 — Verification and Trial Build
 
@@ -134,6 +170,7 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 - Critical flows work on the agreed Android versions/devices.
 - Known limitations are documented.
 - Trial build is identified as a test build, not an official release.
+- Final handover record is complete.
 
 ## Later — Only After MVP Feedback and Approval
 
