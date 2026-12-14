@@ -9,8 +9,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,18 +39,14 @@ class BizoraDatabaseTest {
     @Test
     fun transactionDaoSupportsCrudOrderingAndDateRanges() = runBlocking {
         val dao = database.transactionDao()
-
         val firstId = dao.insert(transaction(date = 100, description = "First"))
         val secondId = dao.insert(transaction(date = 100, description = "Second"))
         val thirdId = dao.insert(transaction(date = 101, description = "Third"))
 
         assertEquals(3, dao.count())
-
         val history = dao.observeHistory().first()
         assertEquals(listOf(thirdId, secondId, firstId), history.map { it.id })
-
-        val dateRange = dao.findInDateRange(100, 101)
-        assertEquals(listOf(secondId, firstId), dateRange.map { it.id })
+        assertEquals(listOf(secondId, firstId), dao.findInDateRange(100, 101).map { it.id })
 
         val firstRecord = dao.findById(firstId)
         assertNotNull(firstRecord)
@@ -66,20 +64,11 @@ class BizoraDatabaseTest {
         val repository = RoomTransactionRepository(database.transactionDao()) { clockValue++ }
 
         val incomeId = repository.save(
-            type = TransactionType.INCOME,
-            amountSatang = 12_550,
-            transactionDate = 20_000,
-            description = "  Sale  ",
-            note = "  Cash  "
+            TransactionType.INCOME, 12_550, 20_000, "  Sale  ", "  Cash  "
         )
         val expenseId = repository.save(
-            type = TransactionType.EXPENSE,
-            amountSatang = 4_500,
-            transactionDate = 20_001,
-            description = "Stock purchase",
-            note = "   "
+            TransactionType.EXPENSE, 4_500, 20_001, "Stock purchase", "   "
         )
-
         val income = database.transactionDao().findById(incomeId)
         val expense = database.transactionDao().findById(expenseId)
 
@@ -89,11 +78,51 @@ class BizoraDatabaseTest {
         assertEquals("Cash", income?.note)
         assertEquals(1_900_000_000_000L, income?.createdAt)
         assertEquals(income?.createdAt, income?.updatedAt)
-
         assertEquals(TransactionType.EXPENSE, expense?.type)
         assertEquals(4_500L, expense?.amountSatang)
         assertEquals("Stock purchase", expense?.description)
         assertNull(expense?.note)
+    }
+
+    @Test
+    fun repositoryUpdatePreservesCreationTimeAndAdvancesUpdateTime() = runBlocking {
+        val dao = database.transactionDao()
+        var clockValue = 1_900_000_000_000L
+        val repository = RoomTransactionRepository(dao) { clockValue }
+        val id = repository.save(
+            TransactionType.INCOME, 1000, 20_000, "Original", "note"
+        )
+        val original = dao.findById(id)!!
+        clockValue = original.updatedAt
+        val updated = repository.update(
+            id, TransactionType.EXPENSE, 2_500, 20_001, "  Revised  ", "  "
+        )
+        val result = dao.findById(id)
+
+        assertTrue(updated)
+        assertEquals(original.createdAt, result?.createdAt)
+        assertEquals(original.updatedAt + 1L, result?.updatedAt)
+        assertEquals(TransactionType.EXPENSE, result?.type)
+        assertEquals(2_500L, result?.amountSatang)
+        assertEquals(20_001L, result?.transactionDate)
+        assertEquals("Revised", result?.description)
+        assertNull(result?.note)
+    }
+
+    @Test
+    fun repositoryReturnsFalseForMissingUpdateAndDelete() = runBlocking {
+        val repository = RoomTransactionRepository(database.transactionDao())
+        assertFalse(repository.update(99, TransactionType.INCOME, 100, 1, "Missing", null))
+        assertFalse(repository.delete(99))
+    }
+
+    @Test
+    fun repositoryDeletePermanentlyRemovesRecord() = runBlocking {
+        val repository = RoomTransactionRepository(database.transactionDao())
+        val id = repository.save(TransactionType.EXPENSE, 100, 1, "Remove", null)
+        assertTrue(repository.delete(id))
+        assertNull(repository.findById(id))
+        assertFalse(repository.delete(id))
     }
 
     @Test
@@ -103,9 +132,7 @@ class BizoraDatabaseTest {
         context.deleteDatabase(databaseName)
 
         val firstDatabase = Room.databaseBuilder(
-            context,
-            BizoraDatabase::class.java,
-            databaseName
+            context, BizoraDatabase::class.java, databaseName
         ).allowMainThreadQueries().build()
 
         val insertedId = try {
@@ -117,9 +144,7 @@ class BizoraDatabaseTest {
         }
 
         val reopenedDatabase = Room.databaseBuilder(
-            context,
-            BizoraDatabase::class.java,
-            databaseName
+            context, BizoraDatabase::class.java, databaseName
         ).allowMainThreadQueries().build()
 
         try {
@@ -132,15 +157,13 @@ class BizoraDatabaseTest {
         }
     }
 
-    private fun transaction(
-        date: Long,
-        description: String
-    ): TransactionEntity = TransactionEntity(
-        type = TransactionType.INCOME,
-        amountSatang = 12550,
-        transactionDate = date,
-        description = description,
-        createdAt = 1_800_000_000_000,
-        updatedAt = 1_800_000_000_000
-    )
+    private fun transaction(date: Long, description: String): TransactionEntity =
+        TransactionEntity(
+            type = TransactionType.INCOME,
+            amountSatang = 12550,
+            transactionDate = date,
+            description = description,
+            createdAt = 1_800_000_000_000,
+            updatedAt = 1_800_000_000_000
+        )
 }
