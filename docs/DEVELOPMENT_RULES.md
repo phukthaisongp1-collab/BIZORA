@@ -72,27 +72,65 @@ Do not add major frameworks, remote services, or architectural layers without ap
 - Any edit/delete behavior must follow an approved data-change policy.
 - Backup, export, restore, and audit history are not assumed to exist until specified.
 
-## 8. Git and Repository Workflow
+## 8. Documentation Governance
 
-- main is the stable integration branch.
-- Create a feature branch for each coherent task or milestone.
-- Do not commit unfinished work directly to main.
-- Use Pull Requests for review and integration.
+- The canonical project documents must be stored on the `main` branch only.
+- Do not create, edit, delete, move, or rename project documents without explicit approval from the CEO / Project Owner.
+- Do not use feature branches as permanent documentation storage.
+- When an approved documentation change is required, integrate the approved document changes into `main` and verify the final paths and contents.
+- Do not treat an unmerged branch or Pull Request as the canonical documentation location.
+
+## 9. Git and Repository Workflow
+
+- `main` is the stable integration branch.
+- Create a feature branch for each coherent implementation task or milestone.
+- Do not commit unfinished application work directly to `main`.
+- Use Pull Requests for code review and integration.
 - Do not force-push, reset, or rewrite shared branch history.
 - Do not merge Pull Requests without explicit approval.
 - Do not create official releases or modify signing/release configuration without explicit approval.
 - Keep commits focused and use descriptive English commit messages.
 
-## 9. Testing and Evidence
+## 10. Build, CI, Testing, and Evidence
+
+### 10.1 Testing Standard Protection
+
+- The testing standard approved by the CEO is a minimum mandatory baseline and must not be reduced.
+- Do not skip, disable, weaken, delete, or bypass a failing test merely to obtain a passing result.
+- Do not reduce test coverage, supported API coverage, emulator verification, or test strictness without explicit prior approval from the CEO.
+- Fix the underlying code or test-environment problem. If a required test cannot run, report it as **BLOCKED** with evidence and the reason.
+- Any proposed change to the testing standard requires a documented reason and explicit CEO approval before implementation.
+
+### 10.2 Lightweight Checks During Development
+
+- During active implementation, run only the targeted checks needed for the changed area where practical.
+- Avoid running a full application build and full emulator suite after every small code edit.
+- Lightweight checks must not replace the mandatory milestone verification.
+
+### 10.3 Mandatory Phase Completion Verification
+
+At the end of every Phase, run and record the applicable full verification set:
+- Full Android project build.
+- Automated tests, including applicable unit, database/integration, and UI/instrumentation tests.
+- Android Emulator verification, including installation, launch, and the Phase's critical user flows.
+- CI checks configured for the repository.
+
+A Phase is not complete until all required checks pass and evidence is recorded. A failed or unexecuted required check means the Phase is not accepted; report it as failed or blocked, not passed.
+
+### 10.4 Final Verification
+
+During Phase 6, perform full-system verification and manual checks on agreed real Android devices in addition to the required build, automated tests, emulator checks, and CI.
+
+### 10.5 Test Evidence
 
 - Add unit tests for financial calculations and input validation.
 - Add database tests for persistence and retrieval behavior.
-- Add UI/instrumentation tests for critical user flows where practical.
-- Run the relevant build and tests before reporting completion.
+- Add UI/instrumentation tests for critical user flows.
+- Record the exact commands/workflows, environment, and actual outcomes for verification.
 - Report actual results only. Never claim PASS without logs or other verifiable evidence.
-- If a test cannot run, report it as BLOCKED and state why.
+- A green CI result does not replace the Phase acceptance review or real-device checks required by the roadmap.
 
-## 10. Delivery Report
+## 11. Delivery Report
 
 For each task, report:
 1. What changed.
