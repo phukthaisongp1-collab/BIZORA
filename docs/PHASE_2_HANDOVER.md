@@ -87,12 +87,14 @@ Actual results at handover creation:
 - Local Emulator/instrumentation tests: **BLOCKED / NOT RUN**.
 - GitHub Actions run #1: **FAILURE** at `Set up Android SDK` (run ID `49289625866`). The action attempted to install the obsolete SDK package `tools`; the log reported `Warning: Failed to find package 'tools'` and the SDK setup step exited with code 1.
 - Because SDK setup failed, the compile SDK installation, Gradle Build/unit-test step, and Emulator instrumentation step were skipped. They were **NOT RUN**, not passed.
-- Workflow corrected to request `platform-tools` only; the next workflow run must confirm SDK setup and proceed to Build/tests/Emulator.
+- Workflow correction 1: request `platform-tools` only; this fixed the obsolete `tools` package failure.
+- GitHub Actions run #2: **FAILURE** at `Install compile SDK and build tools` (run ID `49289824319`). The SDK repository did not contain the package path `platforms;android-37`; logs reported `Warning: Failed to find package 'platforms;android-37'`.
+- Android 17 API 37's SDK package path is `platforms;android-37.0`; workflow corrected to use that package name. Gradle Build/unit tests and Emulator instrumentation remained skipped in run #2.
 - No Build, test, or Emulator PASS is claimed.
 
 ## 5. Outstanding Items and Risks
 
-1. Verify the follow-up GitHub Actions run after the Android SDK setup correction and inspect all job steps/logs.
+1. Verify the next GitHub Actions run after correcting the API 37 SDK package identifier to `platforms;android-37.0`.
 2. Fix any actual build or test failures without weakening tests.
 3. Confirm Room KSP schema output is generated under `app/schemas/` and commit the generated version 1 schema after a successful build.
 4. Confirm APK installation, app launch, and Compose screen visibility on the API 36 emulator.
@@ -101,7 +103,7 @@ Actual results at handover creation:
 
 ## 6. Ordered Next Steps
 
-1. Check the follow-up workflow run triggered by the Android SDK setup correction.
+1. Check the next workflow run triggered by the API 37 SDK package identifier correction.
 2. If failed, inspect logs and correct the underlying source/configuration issue.
 3. Re-run the required full verification after fixes using the manual workflow dispatch.
 4. Add generated Room schema JSON to `app/schemas/`.
