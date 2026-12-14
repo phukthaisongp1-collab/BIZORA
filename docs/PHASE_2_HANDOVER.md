@@ -4,12 +4,12 @@
 
 - **Phase:** 2 — Android Application Foundation
 - **Implementation:** Foundation files committed to `main`
-- **Formal acceptance:** **BLOCKED — Debug Build and JVM Unit Tests pass; Emulator instrumentation has not passed**
+- **Formal acceptance:** **ACCEPTED — Debug Build, JVM Unit Tests, and Android Emulator instrumentation all passed in GitHub Actions run #6**
 - **Canonical branch:** `main`
 - **Date:** 2026-12-14
 - **Specification baseline:** `docs/PHASE_1_SPECIFICATION.md`
 
-This record is a durable continuation point. The implementation must not be considered Phase 2 accepted until the phase-end workflow has completed successfully and its results have been reviewed. No test requirement has been waived.
+This record is the durable Phase 2 closeout and continuation point. Phase 2 acceptance is supported by the completed run #6 evidence below. No test requirement has been waived.
 
 ## 1. Work Implemented
 
@@ -97,27 +97,35 @@ Actual results:
 - Current workflow correction: enable KVM access on the Linux runner before launching the Emulator, verify `/dev/kvm`, and explicitly allow hardware acceleration in the Emulator runner. This addresses the root environment limitation identified in runs #4 and #5 without changing the API level, test suite, or acceptance criteria.
 - The new workflow run triggered by this correction must be reviewed before claiming Emulator PASS.
 
-## 5. Outstanding Items and Risks
+## 5. Final Phase 2 Verification Evidence
 
-1. Review the workflow run triggered by the KVM configuration correction.
-2. Confirm the runner has `/dev/kvm` access and the Emulator starts with hardware acceleration.
-3. Verify `connectedDebugAndroidTest` completes successfully, including Room and Compose instrumentation tests.
-4. Confirm app installation, launch, and Compose screen visibility on the API 36 emulator.
-5. Reconfirm the generated Room schema remains synchronized with the committed schema file.
-6. Update this handover and Roadmap with the exact run ID, commit SHA, results, and remaining limitations.
-7. Revisit Phase 0 and Phase 1 blocked verification status only when evidence supports it; do not automatically mark either accepted.
+- **GitHub Actions run #6:** `49297569077`
+- **Run URL:** https://github.com/phukthaisongp1-collab/BIZORA/actions/runs/49297569077
+- **Tested commit:** `e75646a4ca97dfcef7f9207eb9fb117b330ce059` (KVM-enabled workflow correction)
+- **Workflow conclusion:** **SUCCESS**
+- **Debug build and JVM unit tests:** `./gradlew --no-daemon clean testDebugUnitTest assembleDebug` — **PASSED** (`BUILD SUCCESSFUL`).
+- **KVM setup:** `/dev/kvm` was present and accessible (`crw-rw-rw-`); setup step **PASSED**.
+- **Emulator:** API 36, Google APIs, x86_64, Pixel 6 AVD; boot completed and `sys.boot_completed` returned `1`.
+- **Instrumentation:** `./gradlew --no-daemon connectedDebugAndroidTest` — **PASSED** (`BUILD SUCCESSFUL`); Gradle reported tests running on `test(AVD) - 16`, and the Emulator runner completed successfully.
+- **Evidence artifact:** `bizora-phase-verification-evidence`, artifact ID `16756925607`, available until 2026-12-28.
+- **Artifact URL:** https://github.com/phukthaisongp1-collab/BIZORA/actions/runs/49297569077/artifacts/16756925607
+- The instrumentation suite includes Room database tests and the Compose entry-screen launch test. The successful `connectedDebugAndroidTest` task verifies that these tests completed without failures on the API 36 emulator.
+- No tests were skipped, disabled, or weakened to obtain this result.
 
-## 6. Ordered Next Steps
+## 6. Remaining Limitations and Follow-up
 
-1. Inspect the new CI run's KVM setup and Emulator logs.
-2. If KVM is unavailable on the hosted runner, stop and report the infrastructure blocker rather than silently falling back to a weaker or unverified test.
-3. If the Emulator starts, review all instrumentation test results and fix any actual code/test failures without weakening tests.
-4. Verify the committed Room schema JSON remains synchronized with the successful build.
-5. Update the Phase 2 handover and Roadmap with verified evidence.
-6. Close Phase 2 only after Build, automated tests, Emulator installation/launch, and required Phase 2 acceptance checks all pass.
-7. Begin Phase 3 income/expense recording only after Phase 2 acceptance.
+1. Phase 2 delivers the Android application foundation only. Income/expense entry screens, dashboard, history, reports, and charts remain for their later approved phases.
+2. Local build/emulator verification remains unavailable in the inspected development container; the phase-end CI run provides the recorded verification evidence.
+3. Phase 0 and Phase 1 acceptance statuses remain as previously recorded; this Phase 2 result does not automatically change them.
 
-## 7. Governance
+## 7. Ordered Next Steps
+
+1. Proceed to Phase 3 — Income and Expense Recording — using the approved Phase 1 specification.
+2. Keep all Version 1 work directly on `main`.
+3. Use targeted checks during implementation and run the full verification suite at the end of Phase 3.
+4. Update the Roadmap after every successful build and create a durable Phase 3 handover at phase close.
+
+## 8. Governance
 
 - All Version 1 work is committed directly to `main`.
 - No feature branches, PRs, force-pushes, resets, or history rewrites were used.
