@@ -4,7 +4,7 @@
 
 - **Phase:** 2 — Android Application Foundation
 - **Implementation:** Foundation files committed to `main`
-- **Formal acceptance:** **BLOCKED — full Build, automated tests, and Emulator verification are not yet evidenced**
+- **Formal acceptance:** **BLOCKED — Build and JVM Unit Tests pass; Emulator instrumentation verification is still running**
 - **Canonical branch:** `main`
 - **Date:** 2026-12-14
 - **Specification baseline:** `docs/PHASE_1_SPECIFICATION.md`
@@ -21,6 +21,7 @@ This record is a durable continuation point. The implementation must not be cons
 6. Added Room instrumentation tests for CRUD, history ordering, inclusive-start/exclusive-end date range behavior, and persistence after database reopen.
 7. Added a Compose instrumentation test for the application entry screen and a JVM unit test.
 8. Updated the Phase verification workflow to run on this workflow-file change and remain manually dispatchable for later phase runs. It performs a full build, unit tests, and Android Emulator instrumentation tests, and uploads available evidence.
+9. Fixed Emulator startup for Linux CI runners by setting `ANDROID_I_WANT_MY_TCG: "yes"` on the Emulator runner step. This enables the emulator's documented software CPU emulation fallback when hardware acceleration is unavailable; no verification step or test was removed.
 9. Corrected the AGP version in the Phase 1 specification after checking the official Kotlin/AGP compatibility matrix.
 
 No income/expense entry UI, dashboard calculations, reporting, charts, networking, analytics, advertising, cloud sync, or other out-of-scope features were added.
@@ -92,11 +93,13 @@ Actual results at handover creation:
 - GitHub Actions run #2: **FAILURE** at `Install compile SDK and build tools` (run ID `49289824319`). The SDK repository did not contain the package path `platforms;android-37`; logs reported `Warning: Failed to find package 'platforms;android-37'`.
 - Android 17's minor API platform packages use explicit minor identifiers. Workflow corrected to install `platforms;android-37.0`; this allowed SDK setup to pass.
 - GitHub Actions run #3: **FAILURE** at `Build and run unit tests` (run ID `49290054766`). `:app:checkDebugAarMetadata` reported six Compose 1.13.1 artifacts require API 37.1 or later, while the project compiled against API 37.0. The workflow and app configuration are being updated to compile against API 37.2 (`minorApiLevel = 2`) and install `platforms;android-37.2`. Unit tests and Emulator tests did not run because the build stopped at AAR metadata validation.
-- GitHub Actions run #4 (`49290444905`) tested commit `e62ba97d57cee70f2a136c41f10c7c2431e42753`: Android SDK setup and API 37.2 installation passed; `./gradlew --no-daemon clean testDebugUnitTest assembleDebug` **PASSED**, including JVM Unit Tests. The Emulator instrumentation step is currently **IN PROGRESS**; no Emulator PASS is claimed yet.
+- GitHub Actions run #4 (`49290444905`) tested commit `e62ba97d57cee70f2a136c41f10c7c2431e42753`: Android SDK setup and API 37.2 installation passed; `./gradlew --no-daemon clean testDebugUnitTest assembleDebug` **PASSED**, including JVM Unit Tests. Emulator startup failed with `Software CPU emulation (-accel off) is not supported` because the Linux runner had no hardware CPU accelerator and the TCG fallback was not enabled.
+- Root cause correction: workflow commit `b18ad2c675504a766688d9b030cf747de34b746d` adds `ANDROID_I_WANT_MY_TCG: "yes"` to the Emulator runner step. This permits software CPU emulation on the hosted Linux runner; it does not disable or reduce any tests.
+- GitHub Actions run #5 (`49293939449`) tests commit `b18ad2c675504a766688d9b030cf747de34b746d`: SDK setup, API 37.2 installation, `./gradlew --no-daemon clean testDebugUnitTest assembleDebug`, and JVM Unit Tests **PASSED**. Emulator instrumentation is **IN PROGRESS**; do not claim Emulator PASS until the workflow finishes.
 
 ## 5. Outstanding Items and Risks
 
-1. Review GitHub Actions run #4 (`49290444905`) and verify the Android Emulator instrumentation result.
+1. Review GitHub Actions run #5 (`49293939449`) and verify the Android Emulator instrumentation result.
 2. Fix any actual build or test failures without weakening tests.
 3. Room KSP generated the version 1 schema during workflow run #3; the generated file has been committed at `app/schemas/com.bizora.app.data.local.BizoraDatabase/1.json`. Reconfirm it after the next successful build.
 4. Confirm APK installation, app launch, and Compose screen visibility on the API 36 emulator.
@@ -105,8 +108,8 @@ Actual results at handover creation:
 
 ## 6. Ordered Next Steps
 
-1. Check the next workflow run triggered by the API 37.2 compile SDK correction.
-2. If failed, inspect logs and correct the underlying source/configuration issue.
+1. Check workflow run #5 (`49293939449`) after its Emulator step completes.
+2. If Emulator startup or instrumentation fails, inspect logs and correct the underlying source/configuration issue without reducing the test standard.
 3. Re-run the required full verification after fixes using the manual workflow dispatch.
 4. Verify the committed Room schema JSON remains synchronized with the next successful build.
 5. Update the Phase 2 handover and Roadmap with verified evidence.
