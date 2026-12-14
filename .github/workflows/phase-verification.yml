@@ -6,6 +6,13 @@ on:
       - main
     paths:
       - ".github/workflows/phase-verification.yml"
+      - "app/**"
+      - "gradle/**"
+      - "settings.gradle.kts"
+      - "build.gradle.kts"
+      - "gradle.properties"
+      - "gradlew"
+      - "gradlew.bat"
   workflow_dispatch:
     inputs:
       phase:

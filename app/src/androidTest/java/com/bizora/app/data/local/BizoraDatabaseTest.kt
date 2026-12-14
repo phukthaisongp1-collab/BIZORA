@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.bizora.app.data.repository.RoomTransactionRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -57,6 +58,42 @@ class BizoraDatabaseTest {
         dao.delete(dao.findById(firstId)!!)
         assertNull(dao.findById(firstId))
         assertEquals(2, dao.count())
+    }
+
+    @Test
+    fun repositoryPersistsIncomeAndExpenseWithNormalizedFields() = runBlocking {
+        var clockValue = 1_900_000_000_000L
+        val repository = RoomTransactionRepository(database.transactionDao()) { clockValue++ }
+
+        val incomeId = repository.save(
+            type = TransactionType.INCOME,
+            amountSatang = 12_550,
+            transactionDate = 20_000,
+            description = "  Sale  ",
+            note = "  Cash  "
+        )
+        val expenseId = repository.save(
+            type = TransactionType.EXPENSE,
+            amountSatang = 4_500,
+            transactionDate = 20_001,
+            description = "Stock purchase",
+            note = "   "
+        )
+
+        val income = database.transactionDao().findById(incomeId)
+        val expense = database.transactionDao().findById(expenseId)
+
+        assertEquals(TransactionType.INCOME, income?.type)
+        assertEquals(12_550L, income?.amountSatang)
+        assertEquals("Sale", income?.description)
+        assertEquals("Cash", income?.note)
+        assertEquals(1_900_000_000_000L, income?.createdAt)
+        assertEquals(income?.createdAt, income?.updatedAt)
+
+        assertEquals(TransactionType.EXPENSE, expense?.type)
+        assertEquals(4_500L, expense?.amountSatang)
+        assertEquals("Stock purchase", expense?.description)
+        assertNull(expense?.note)
     }
 
     @Test
