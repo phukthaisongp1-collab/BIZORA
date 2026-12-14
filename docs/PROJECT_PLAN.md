@@ -23,7 +23,6 @@ The initial product should minimize the work required from the user: the user re
 ## 3. MVP Scope
 
 ### Included
-
 - Android application.
 - Home/dashboard with a concise overview.
 - Create income records.
@@ -87,16 +86,15 @@ The exact transaction fields and validation rules are to be defined in the data 
 - Make destructive actions explicit and prevent silent data loss.
 - Keep the interface understandable for non-accountants.
 
-## 8. Delivery Approach
+## 8. Delivery Approach for Version 1
 
-Work on feature branches. Keep main stable. Submit completed work through Pull Requests for review. Do not merge a Pull Request, publish an official release, or change repository/release settings without explicit approval.
+- All Version 1 development work is performed directly on the `main` branch.
+- Do not create feature branches or use Pull Requests as the normal Version 1 workflow.
+- Do not force-push, reset, or rewrite shared history.
+- Keep commits focused and use descriptive English commit messages.
+- Do not create official releases or modify signing/release configuration without explicit approval.
 
-Each milestone must include:
-- Scope and acceptance criteria.
-- Implementation.
-- Relevant automated tests.
-- A concise completion report with evidence.
-- Known limitations or follow-up items.
+After every successful build, update the task table or roadmap on `main` to reflect the verified state. At the end of every Phase, record the completed work, affected files/areas, build and test evidence, remaining issues, and exact next steps so another developer can continue without relying on chat history.
 
 ## 9. Open Decisions
 
