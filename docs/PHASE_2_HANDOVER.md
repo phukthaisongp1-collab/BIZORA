@@ -92,11 +92,11 @@ Actual results at handover creation:
 - GitHub Actions run #2: **FAILURE** at `Install compile SDK and build tools` (run ID `49289824319`). The SDK repository did not contain the package path `platforms;android-37`; logs reported `Warning: Failed to find package 'platforms;android-37'`.
 - Android 17's minor API platform packages use explicit minor identifiers. Workflow corrected to install `platforms;android-37.0`; this allowed SDK setup to pass.
 - GitHub Actions run #3: **FAILURE** at `Build and run unit tests` (run ID `49290054766`). `:app:checkDebugAarMetadata` reported six Compose 1.13.1 artifacts require API 37.1 or later, while the project compiled against API 37.0. The workflow and app configuration are being updated to compile against API 37.2 (`minorApiLevel = 2`) and install `platforms;android-37.2`. Unit tests and Emulator tests did not run because the build stopped at AAR metadata validation.
-- No Build, test, or Emulator PASS is claimed.
+- GitHub Actions run #4 (`49290444905`) tested commit `e62ba97d57cee70f2a136c41f10c7c2431e42753`: Android SDK setup and API 37.2 installation passed; `./gradlew --no-daemon clean testDebugUnitTest assembleDebug` **PASSED**, including JVM Unit Tests. The Emulator instrumentation step is currently **IN PROGRESS**; no Emulator PASS is claimed yet.
 
 ## 5. Outstanding Items and Risks
 
-1. Review the active GitHub Actions run #4 (`49290444905`) and verify the Android Emulator instrumentation result.
+1. Review GitHub Actions run #4 (`49290444905`) and verify the Android Emulator instrumentation result.
 2. Fix any actual build or test failures without weakening tests.
 3. Room KSP generated the version 1 schema during workflow run #3; the generated file has been committed at `app/schemas/com.bizora.app.data.local.BizoraDatabase/1.json`. Reconfirm it after the next successful build.
 4. Confirm APK installation, app launch, and Compose screen visibility on the API 36 emulator.
