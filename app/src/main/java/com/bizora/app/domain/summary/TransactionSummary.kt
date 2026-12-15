@@ -28,13 +28,13 @@ data class DateRange(
 
 data class TransactionTotals(
     val incomeSatang: Long,
-    val expenseSatang: Long,
-    val netSatang: Long,
-    val costOfGoodsSatang: Long = 0L,
-    val operatingExpenseSatang: Long = expenseSatang
+    val costOfGoodsSatang: Long,
+    val operatingExpenseSatang: Long,
+    val totalExpenseSatang: Long,
+    val netProfitSatang: Long
 ) {
     companion object {
-        val ZERO = TransactionTotals(0L, 0L, 0L)
+        val ZERO = TransactionTotals(0L, 0L, 0L, 0L, 0L)
     }
 }
 
@@ -117,8 +117,8 @@ object TransactionSummaryCalculator {
         val totalExpense = Math.addExact(costOfGoods, operatingExpense)
         return TransactionTotals(
             incomeSatang = income,
-            expenseSatang = totalExpense,
-            netSatang = Math.subtractExact(income, totalExpense),
+            totalExpenseSatang = totalExpense,
+            netProfitSatang = Math.subtractExact(income, totalExpense),
             costOfGoodsSatang = costOfGoods,
             operatingExpenseSatang = operatingExpense
         )

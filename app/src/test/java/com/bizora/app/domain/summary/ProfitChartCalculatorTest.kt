@@ -27,6 +27,14 @@ class ProfitChartCalculatorTest {
         val points = ProfitChartCalculator.calculate(listOf(tx(TransactionType.EXPENSE, 500, first)), ProfitChartRange.ALL, today)
         assertEquals(41, points.size); assertEquals(first, points.first().date); assertEquals(today, points.last().date)
     }
+    @Test fun allRangeIncludesFutureDatedLatestRecord() {
+        val today = LocalDate.of(2026, 12, 16)
+        val future = today.plusDays(2)
+        val rows = listOf(tx(TransactionType.INCOME, 100, today.minusDays(1)), tx(TransactionType.EXPENSE, 50, future))
+        val points = ProfitChartCalculator.calculate(rows, ProfitChartRange.ALL, today)
+        assertEquals(future, points.last().date)
+        assertEquals(50L, points.last().expenseSatang)
+    }
     @Test fun customRangeIsInclusiveAndRejectsReversedDates() {
         val today = LocalDate.of(2026, 12, 16); val start = today.minusDays(2)
         assertEquals(3, ProfitChartCalculator.calculate(emptyList(), ProfitChartRange.CUSTOM, today, start, today).size)

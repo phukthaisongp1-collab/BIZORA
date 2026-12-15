@@ -15,7 +15,11 @@ object ProfitChartCalculator {
             ProfitChartRange.ALL -> records.minOfOrNull { LocalDate.ofEpochDay(it.transactionDate) } ?: today
             ProfitChartRange.CUSTOM -> customStart
         }
-        val end = if (range == ProfitChartRange.CUSTOM) customEnd else today
+        val end = when (range) {
+            ProfitChartRange.CUSTOM -> customEnd
+            ProfitChartRange.ALL -> records.maxOfOrNull { LocalDate.ofEpochDay(it.transactionDate) }?.let { maxOf(today, it) } ?: today
+            else -> today
+        }
         require(!end.isBefore(start)) { "Chart end date must not be before start date." }
         val totalsByDay = HashMap<Long, LongArray>()
         records.asSequence().filter { it.transactionDate >= start.toEpochDay() && it.transactionDate <= end.toEpochDay() }.forEach { record ->

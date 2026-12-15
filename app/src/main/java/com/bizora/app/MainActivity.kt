@@ -635,7 +635,7 @@ private fun SummaryTotalsCard(totals: TransactionTotals) {
         ) {
             Text("กำไรสุทธิ", color = Color(0xFFD6EAE2), style = MaterialTheme.typography.labelLarge)
             Text(
-                "${formatAmount(totals.netSatang)} บาท",
+                "${formatAmount(totals.netProfitSatang)} บาท",
                 color = Color.White,
                 style = MaterialTheme.typography.headlineLarge
             )
@@ -647,7 +647,7 @@ private fun SummaryTotalsCard(totals: TransactionTotals) {
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text("ค่าใช้จ่ายรวม", color = Color(0xFFD6EAE2), style = MaterialTheme.typography.labelMedium)
-                    Text("${formatAmount(totals.expenseSatang)} บาท", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                    Text("${formatAmount(totals.totalExpenseSatang)} บาท", color = Color.White, style = MaterialTheme.typography.titleMedium)
                 }
             }
         }
@@ -730,7 +730,7 @@ private fun SummaryScreen(
                                     Text("● รายรับ", color = BizoraIncome, style = MaterialTheme.typography.labelMedium)
                                     Text("● รายจ่าย", color = BizoraExpense, style = MaterialTheme.typography.labelMedium)
                                 }
-                                val maxAmount = buckets.maxOf { maxOf(it.totals.incomeSatang, it.totals.expenseSatang) }.coerceAtLeast(1L)
+                                val maxAmount = buckets.maxOf { maxOf(it.totals.incomeSatang, it.totals.totalExpenseSatang) }.coerceAtLeast(1L)
                                 buckets.forEach { bucket -> SummaryChartRow(bucket, maxAmount) }
                             }
                         }
@@ -763,7 +763,7 @@ private fun SummaryChartRow(bucket: SummaryBucket, maxAmount: Long) {
     ) {
         Text(bucket.label, style = MaterialTheme.typography.titleSmall)
         ChartBar("รายรับ", bucket.totals.incomeSatang, maxAmount, MaterialTheme.colorScheme.primary)
-        ChartBar("ต้นทุน + ค่าใช้จ่าย", bucket.totals.expenseSatang, maxAmount, MaterialTheme.colorScheme.error)
+        ChartBar("ต้นทุน + ค่าใช้จ่าย", bucket.totals.totalExpenseSatang, maxAmount, MaterialTheme.colorScheme.error)
     }
 }
 

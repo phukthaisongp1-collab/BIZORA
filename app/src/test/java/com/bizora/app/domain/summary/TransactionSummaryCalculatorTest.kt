@@ -25,10 +25,10 @@ class TransactionSummaryCalculatorTest {
         )
 
         assertEquals(14_550L, totals.incomeSatang)
-        assertEquals(4_500L, totals.expenseSatang)
+        assertEquals(4_500L, totals.totalExpenseSatang)
         assertEquals(1_500L, totals.costOfGoodsSatang)
         assertEquals(3_000L, totals.operatingExpenseSatang)
-        assertEquals(10_050L, totals.netSatang)
+        assertEquals(10_050L, totals.netProfitSatang)
     }
 
     @Test
@@ -60,7 +60,7 @@ class TransactionSummaryCalculatorTest {
             SummaryPeriodFactory.range(SummaryPeriod.DAILY, LocalDate.of(2026, 12, 15))
         )
 
-        assertEquals(-1_500L, totals.netSatang)
+        assertEquals(-1_500L, totals.netProfitSatang)
     }
 
     @Test
@@ -141,8 +141,8 @@ class TransactionSummaryCalculatorTest {
         )
 
         assertEquals(overall.incomeSatang, buckets.sumOf { it.totals.incomeSatang })
-        assertEquals(overall.expenseSatang, buckets.sumOf { it.totals.expenseSatang })
-        assertEquals(overall.netSatang, buckets.sumOf { it.totals.netSatang })
+        assertEquals(overall.expenseSatang, buckets.sumOf { it.totals.totalExpenseSatang })
+        assertEquals(overall.netSatang, buckets.sumOf { it.totals.netProfitSatang })
     }
 
     @Test
