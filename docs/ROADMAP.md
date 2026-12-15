@@ -213,30 +213,35 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 
 ## Phase 6 — Verification and Trial Build
 
-**Status:** **IN PROGRESS — evaluation and executable checks started; physical-device acceptance BLOCKED pending the owner's device target.**
+**Status:** **IN PROGRESS — automated candidate verification and artifact inspection completed; physical-device acceptance BLOCKED pending the owner's device target and manual test.**
 
-### Phase 6 evaluation
+### Phase 6 evaluation and progress
 
 - This phase is verification and trial-build work only; it does not authorize new MVP features.
-- The latest app implementation commit `409c9c1ee0befa18b9f38657d98022213a7773f3` has already passed the full CI workflow and API 36 Android Emulator instrumentation in run #22. This is valid candidate evidence, but Phase 6 still requires its own full-system review and physical-device checks.
-- The existing workflow performs Debug Build, JVM unit tests, and Android Emulator instrumentation, and uploads build/test evidence.
-- The repository owner has not yet specified or confirmed a physical Android device model or Android version. Manual real-device verification cannot be truthfully marked PASS until the target device is available and tested.
-- No explicit trial distribution channel or additional signing/distribution settings have been approved. Keep the candidate as a debug/internal test artifact; do not alter keystore, signing, release workflow, Play distribution, or create an official release.
+- Candidate implementation revision: `409c9c1ee0befa18b9f38657d98022213a7773f3`.
+- GitHub Actions run #22 (`49429983382`) tested that exact candidate revision and completed **SUCCESS**: Debug Build, JVM Unit Tests, KVM setup, Android Emulator instrumentation, and evidence artifact upload all passed.
+- The run #22 evidence archive (artifact ID `16830080001`) was downloaded and inspected. The archived JVM XML reports **17 tests, 0 failures, 0 errors, 0 skipped**: amount/input validation (7), transaction type (1), and summary calculation/period logic (9).
+- The archived Android Emulator XML reports **17 instrumentation tests, 0 failures, 0 errors, 0 skipped**: MainActivity UI flows (11) and Room/Repository tests (6), on the API 36 Emulator.
+- Verified critical automated flows include app launch, valid income/expense save, invalid amount rejection, newest-first history, edit and timestamp behavior, confirmed delete/cancel, database reopen persistence, dashboard totals, three-month summary/chart, and empty summary state.
+- Reviewed the app manifest and Gradle configuration: package `com.bizora.app`, versionName `1.0.0`, versionCode `1`, minSdk `26`, targetSdk `36`, debug build type in the delivered APK. Manifest sets `allowBackup=false` and declares no Internet permission.
+- Candidate debug APK was extracted from the successful CI evidence archive and prepared as `BIZORA-1.0.0-debug-trial.apk` for internal manual trial only. Size: `13,398,194` bytes. SHA-256: `f257f7a1713834f6dfccc40e53f10864ffa52b1b70614b03c3deb30dd6d487f2`.
+- This is a **debug/test APK**, not a release-signed or official APK. No keystore, signing, release workflow, or Play distribution settings were changed.
+- Reviewed the existing Room v1 schema export and database tests; database reopen persistence, CRUD, ordering, and date-range behavior are covered. No schema change was made in Phase 5.
+- The repository owner has not yet specified or confirmed a physical Android device model or Android version. No manual physical-device test is claimed. Emulator evidence does not substitute for this required step.
 
-### Work
+### Remaining Phase 6 work
 
-1. Audit the current project structure, all unit/database/instrumentation test classes, manifest, Gradle configuration, and verification workflow.
-2. Run the complete required Build, JVM/database/integration/UI automated tests, CI, and Android Emulator installation/launch/critical-flow checks on the Phase 6 candidate.
-3. Inspect the candidate APK and evidence metadata; record its package, version, build type, size, and checksum when available.
-4. Execute manual critical-flow tests on the owner-approved physical Android device(s): install, launch, create income, create expense, history/order, edit, confirmed delete, dashboard totals, all reporting periods, chart/empty states, and persistence after app restart.
-5. Fix any release-blocking defects without weakening or skipping tests; rerun the full verification after code changes.
-6. Prepare internal trial APK and concise usage/known-limitations notes within the approved distribution boundary.
-7. Record all evidence and remaining limitations in `docs/PHASE_6_HANDOVER.md` only when the acceptance criteria are met.
+1. Install and launch the candidate APK on the owner-approved physical Android device(s).
+2. Manually test income/expense entry, validation, history ordering, edit, confirmed delete, dashboard totals, all reporting periods, charts/empty states, and data persistence after app restart.
+3. Record device model, Android version, APK SHA-256, test steps, and outcomes.
+4. Fix any release-blocking defects without weakening tests; rerun full Build, automated tests, CI, and Emulator verification after any app-code change.
+5. Provide internal trial usage notes and known limitations, including local-only storage and no backup/export/restore.
+6. Create `docs/PHASE_6_HANDOVER.md` and mark Phase 6 accepted only after all required checks, including physical-device testing, pass.
 
 ### Current blockers
 
-- **BLOCKED — physical-device target:** no real Android device model/Android version has been confirmed and made available for manual testing.
-- **BLOCKED — distribution details:** no internal distribution channel or signing/distribution change has been authorized. Do not make release/signing changes by assumption.
+- **BLOCKED — physical-device target and access:** no real Android device model/Android version has been confirmed and made available for manual testing.
+- **BLOCKED — distribution details:** no internal distribution channel or signing/distribution change has been authorized. Keep the candidate debug-only; do not make release/signing changes by assumption.
 
 ### Acceptance criteria
 
