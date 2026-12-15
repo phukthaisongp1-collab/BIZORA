@@ -133,6 +133,7 @@ class MainActivityTest {
         composeRule.onNodeWithTag("quantity_kg_input").performTextInput("1.5")
         composeRule.onNodeWithTag("amount_input").performTextInput("250")
         composeRule.onNodeWithTag("save_transaction").assertIsNotEnabled()
+        composeRule.onNodeWithText("กรุณากรอกจำนวนกิโลกรัมเป็นจำนวนเต็มมากกว่า 0").assertIsDisplayed()
         composeRule.onNodeWithTag("quantity_kg_input").performTextClearance()
         composeRule.onNodeWithTag("quantity_kg_input").performTextInput("10")
         composeRule.onNodeWithText("ราคาเฉลี่ย 25.00 บาท/กก.").assertIsDisplayed()

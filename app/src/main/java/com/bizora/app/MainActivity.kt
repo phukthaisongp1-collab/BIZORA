@@ -1038,6 +1038,9 @@ private fun TransactionFormScreen(
                                 enabled = !isSaving,
                                 modifier = Modifier.fillMaxWidth().testTag("quantity_kg_input")
                             )
+                            if (quantityInput.isNotBlank() && quantityInput.toLongOrNull()?.let { it > 0L } != true) {
+                                Text("กรุณากรอกจำนวนกิโลกรัมเป็นจำนวนเต็มมากกว่า 0", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                            }
                             val quantity = quantityInput.toLongOrNull()
                             val amountSatang = TransactionInputValidator.parseAmountToSatang(amount)
                             if (quantity != null && quantity > 0L && amountSatang != null) {
@@ -1082,6 +1085,9 @@ private fun TransactionFormScreen(
                                 enabled = !isSaving,
                                 modifier = Modifier.fillMaxWidth().testTag("quantity_kg_input")
                             )
+                            if (quantityInput.isNotBlank() && quantityInput.toLongOrNull()?.let { it > 0L } != true) {
+                                Text("กรุณากรอกจำนวนกิโลกรัมเป็นจำนวนเต็มมากกว่า 0", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                         androidx.compose.material3.OutlinedTextField(
                             value = amount,
