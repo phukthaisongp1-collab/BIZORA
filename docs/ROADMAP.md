@@ -37,7 +37,7 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 | 3 | Income and Expense Recording | **ACCEPTED** — Run #8 full Build, JVM tests, and Android Emulator instrumentation PASS | Proceed to Phase 4 — Transaction History; see `docs/PHASE_3_HANDOVER.md` |
 | 4 | Transaction History | **ACCEPTED** — final commit passed Build, JVM tests, and API 36 Android Emulator instrumentation in run #14 | Proceed to Phase 5 — Dashboard, Summaries, and Charts; see `docs/PHASE_4_HANDOVER.md` |
 | 5 | Dashboard, Summaries, and Charts | **ACCEPTED** — final implementation commit passed full Build, JVM tests, and Android Emulator instrumentation in run #22; handover recorded | Proceed to Phase 6 — Verification and Trial Build; see `docs/PHASE_5_HANDOVER.md` |
-| 6 | Verification and Trial Build | **IN PROGRESS — EVALUATION / EXECUTION** — automated CI and Emulator evidence from the Phase 5 candidate is available; physical-device model/Android version is not yet specified, so manual device acceptance is BLOCKED | Audit the full test inventory, verify/download the candidate debug APK and metadata, run full candidate verification, then obtain the agreed physical-device target and complete manual critical-flow tests before Phase 6 acceptance |
+| 6 | Verification and Trial Build | **ACCEPTED WITH CEO-APPROVED MANUAL-TEST SCOPE EXCEPTION** — automated Build/JVM/API 36 Emulator evidence passed; owner-reported TECNO LK7 / TECNO POVA 8 Pro 5G (Android 16) checks passed for install/launch, income/expense save, history/order, edit, delete, and Dashboard. Remaining physical-device period/chart/empty-state/restart checks were explicitly waived for this closeout and are not marked passed | Phase 6 closed; see `docs/PHASE_6_HANDOVER.md` for evidence, exception, and residual risk |
 
 ## Phase 0 — Project Foundation and Governance
 
@@ -213,7 +213,7 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 
 ## Phase 6 — Verification and Trial Build
 
-**Status:** **IN PROGRESS — automated candidate verification and artifact inspection completed; physical-device acceptance BLOCKED pending the owner's device target and manual test.**
+**Status:** **ACCEPTED WITH CEO-APPROVED MANUAL-TEST SCOPE EXCEPTION** — automated verification passed and owner-reported critical-flow checks passed on TECNO LK7 / TECNO POVA 8 Pro 5G (Android 16). Remaining physical-device checks for reporting-period selectors, charts/empty states, and manual restart persistence were explicitly waived for this closeout and remain unverified. See `docs/PHASE_6_HANDOVER.md`.
 
 ### Phase 6 evaluation and progress
 
@@ -229,19 +229,13 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 - Reviewed the existing Room v1 schema export and database tests; database reopen persistence, CRUD, ordering, and date-range behavior are covered. No schema change was made in Phase 5.
 - The repository owner has not yet specified or confirmed a physical Android device model or Android version. No manual physical-device test is claimed. Emulator evidence does not substitute for this required step.
 
-### Remaining Phase 6 work
+### Closeout result
 
-1. Install and launch the candidate APK on the owner-approved physical Android device(s).
-2. Manually test income/expense entry, validation, history ordering, edit, confirmed delete, dashboard totals, all reporting periods, charts/empty states, and data persistence after app restart.
-3. Record device model, Android version, APK SHA-256, test steps, and outcomes.
-4. Fix any release-blocking defects without weakening tests; rerun full Build, automated tests, CI, and Emulator verification after any app-code change.
-5. Provide internal trial usage notes and known limitations, including local-only storage and no backup/export/restore.
-6. Create `docs/PHASE_6_HANDOVER.md` and mark Phase 6 accepted only after all required checks, including physical-device testing, pass.
-
-### Current blockers
-
-- **BLOCKED — physical-device target and access:** no real Android device model/Android version has been confirmed and made available for manual testing.
-- **BLOCKED — distribution details:** no internal distribution channel or signing/distribution change has been authorized. Keep the candidate debug-only; do not make release/signing changes by assumption.
+- Phase 6 handover recorded in `docs/PHASE_6_HANDOVER.md`.
+- Automated Build, 17 JVM tests, and 17 API 36 Emulator instrumentation tests passed on candidate commit `409c9c1ee0befa18b9f38657d98022213a7773f3` (run #22, `49429983382`).
+- Owner-reported physical-device checks passed for install/launch, income/expense save, history ordering, edit, delete, and Dashboard totals on TECNO LK7 / TECNO POVA 8 Pro 5G, Android 16.
+- The owner explicitly approved closing the phase without manually testing every reporting-period selector, all charts/empty states, or manual persistence after app restart. These checks remain unverified on the physical device; they are not recorded as PASS.
+- This is a phase-specific approved exception and does not reduce the testing minimum for future phases.
 
 ### Acceptance criteria
 
