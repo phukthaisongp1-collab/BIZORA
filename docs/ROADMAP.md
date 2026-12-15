@@ -36,8 +36,8 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 | 2 | Android Application Foundation | **ACCEPTED** — Debug Build, JVM Unit Tests, and API 36 Android Emulator instrumentation all PASS on run #6 | Proceed to Phase 3 — Income and Expense Recording; see `docs/PHASE_2_HANDOVER.md` |
 | 3 | Income and Expense Recording | **ACCEPTED** — Run #8 full Build, JVM tests, and Android Emulator instrumentation PASS | Proceed to Phase 4 — Transaction History; see `docs/PHASE_3_HANDOVER.md` |
 | 4 | Transaction History | **ACCEPTED** — final commit passed Build, JVM tests, and API 36 Android Emulator instrumentation in run #14 | Proceed to Phase 5 — Dashboard, Summaries, and Charts; see `docs/PHASE_4_HANDOVER.md` |
-| 5 | Dashboard, Summaries, and Charts | **IN PROGRESS** — period calculation, dashboard, summary screen, charts, and tests are being implemented | Complete final Build, automated tests, CI, and Emulator verification; then create `docs/PHASE_5_HANDOVER.md` |
-| 6 | Verification and Trial Build | Planned | Execute full-system verification and prepare an approved trial build |
+| 5 | Dashboard, Summaries, and Charts | **ACCEPTED** — final implementation commit passed full Build, JVM tests, and Android Emulator instrumentation in run #22; handover recorded | Proceed to Phase 6 — Verification and Trial Build; see `docs/PHASE_5_HANDOVER.md` |
+| 6 | Verification and Trial Build | **IN PROGRESS — EVALUATION / EXECUTION** — automated CI and Emulator evidence from the Phase 5 candidate is available; physical-device model/Android version is not yet specified, so manual device acceptance is BLOCKED | Audit the full test inventory, verify/download the candidate debug APK and metadata, run full candidate verification, then obtain the agreed physical-device target and complete manual critical-flow tests before Phase 6 acceptance |
 
 ## Phase 0 — Project Foundation and Governance
 
@@ -213,21 +213,39 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 
 ## Phase 6 — Verification and Trial Build
 
-**Status:** Planned
+**Status:** **IN PROGRESS — evaluation and executable checks started; physical-device acceptance BLOCKED pending the owner's device target.**
+
+### Phase 6 evaluation
+
+- This phase is verification and trial-build work only; it does not authorize new MVP features.
+- The latest app implementation commit `409c9c1ee0befa18b9f38657d98022213a7773f3` has already passed the full CI workflow and API 36 Android Emulator instrumentation in run #22. This is valid candidate evidence, but Phase 6 still requires its own full-system review and physical-device checks.
+- The existing workflow performs Debug Build, JVM unit tests, and Android Emulator instrumentation, and uploads build/test evidence.
+- The repository owner has not yet specified or confirmed a physical Android device model or Android version. Manual real-device verification cannot be truthfully marked PASS until the target device is available and tested.
+- No explicit trial distribution channel or additional signing/distribution settings have been approved. Keep the candidate as a debug/internal test artifact; do not alter keystore, signing, release workflow, Play distribution, or create an official release.
 
 ### Work
-- Run full unit, database, integration, and UI/instrumentation test suites as applicable.
-- Perform Android Emulator verification.
-- Perform manual checks on agreed real Android devices.
-- Fix release-blocking defects.
-- Prepare an internal trial APK and usage notes, subject to approved distribution settings.
+
+1. Audit the current project structure, all unit/database/instrumentation test classes, manifest, Gradle configuration, and verification workflow.
+2. Run the complete required Build, JVM/database/integration/UI automated tests, CI, and Android Emulator installation/launch/critical-flow checks on the Phase 6 candidate.
+3. Inspect the candidate APK and evidence metadata; record its package, version, build type, size, and checksum when available.
+4. Execute manual critical-flow tests on the owner-approved physical Android device(s): install, launch, create income, create expense, history/order, edit, confirmed delete, dashboard totals, all reporting periods, chart/empty states, and persistence after app restart.
+5. Fix any release-blocking defects without weakening or skipping tests; rerun the full verification after code changes.
+6. Prepare internal trial APK and concise usage/known-limitations notes within the approved distribution boundary.
+7. Record all evidence and remaining limitations in `docs/PHASE_6_HANDOVER.md` only when the acceptance criteria are met.
+
+### Current blockers
+
+- **BLOCKED — physical-device target:** no real Android device model/Android version has been confirmed and made available for manual testing.
+- **BLOCKED — distribution details:** no internal distribution channel or signing/distribution change has been authorized. Do not make release/signing changes by assumption.
 
 ### Acceptance criteria
-- Full build and all required tests complete with recorded evidence.
+
+- Full build and all required automated tests complete with recorded evidence.
 - Emulator installation, launch, and critical flows pass.
-- Critical flows work on the agreed Android versions/devices.
-- Known limitations are documented.
+- Critical flows work on the owner-approved real Android device(s), with device model and Android version recorded.
+- Known limitations are documented, including local-only storage and no backup/export/restore.
 - Trial build is identified as a test build, not an official release.
+- Distribution and signing remain within explicitly approved settings.
 - Final handover record is complete.
 
 ## Later — Only After MVP Feedback and Approval
