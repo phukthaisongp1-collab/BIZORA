@@ -67,10 +67,14 @@ class BizoraDatabaseTest {
             TransactionType.INCOME, 12_550, 20_000, "  Sale  ", "  Cash  "
         )
         val expenseId = repository.save(
-            TransactionType.EXPENSE, 4_500, 20_001, "Stock purchase", "   "
+            TransactionType.EXPENSE, 4_500, 20_001, "Operating expense", "   "
+        )
+        val costId = repository.save(
+            TransactionType.COST_OF_GOODS, 2_500, 20_002, "Cost of goods", null
         )
         val income = database.transactionDao().findById(incomeId)
         val expense = database.transactionDao().findById(expenseId)
+        val cost = database.transactionDao().findById(costId)
 
         assertEquals(TransactionType.INCOME, income?.type)
         assertEquals(12_550L, income?.amountSatang)
@@ -80,8 +84,11 @@ class BizoraDatabaseTest {
         assertEquals(income?.createdAt, income?.updatedAt)
         assertEquals(TransactionType.EXPENSE, expense?.type)
         assertEquals(4_500L, expense?.amountSatang)
-        assertEquals("Stock purchase", expense?.description)
+        assertEquals("Operating expense", expense?.description)
         assertNull(expense?.note)
+        assertEquals(TransactionType.COST_OF_GOODS, cost?.type)
+        assertEquals(2_500L, cost?.amountSatang)
+        assertEquals("Cost of goods", cost?.description)
     }
 
     @Test
@@ -135,10 +142,20 @@ class BizoraDatabaseTest {
             context, BizoraDatabase::class.java, databaseName
         ).allowMainThreadQueries().build()
 
-        val insertedId = try {
-            firstDatabase.transactionDao().insert(
-                transaction(date = 200, description = "Persistent record")
+        val insertedIds = try {
+            val dao = firstDatabase.transactionDao()
+            val incomeId = dao.insert(transaction(date = 200, description = "Persistent income"))
+            val costId = dao.insert(
+                TransactionEntity(
+                    type = TransactionType.COST_OF_GOODS,
+                    amountSatang = 2_500,
+                    transactionDate = 201,
+                    description = "Persistent cost of goods",
+                    createdAt = 1_800_000_000_000,
+                    updatedAt = 1_800_000_000_000
+                )
             )
+            incomeId to costId
         } finally {
             firstDatabase.close()
         }
@@ -148,9 +165,12 @@ class BizoraDatabaseTest {
         ).allowMainThreadQueries().build()
 
         try {
-            val persistedRecord = reopenedDatabase.transactionDao().findById(insertedId)
-            assertNotNull(persistedRecord)
-            assertEquals("Persistent record", persistedRecord?.description)
+            val persistedIncome = reopenedDatabase.transactionDao().findById(insertedIds.first)
+            val persistedCost = reopenedDatabase.transactionDao().findById(insertedIds.second)
+            assertNotNull(persistedIncome)
+            assertEquals("Persistent income", persistedIncome?.description)
+            assertEquals(TransactionType.COST_OF_GOODS, persistedCost?.type)
+            assertEquals("Persistent cost of goods", persistedCost?.description)
         } finally {
             reopenedDatabase.close()
             context.deleteDatabase(databaseName)
