@@ -1017,7 +1017,7 @@ private fun TransactionFormScreen(
                             TextButton(onClick = {
                                 manageItemName = selectedExpenseItem.name
                                 manageItemMode = selectedExpenseItem.entryMode
-                                mergeTargetId = activeExpenseItems.firstOrNull { it.id != selectedExpenseItem.id }?.id
+                                mergeTargetId = null
                                 manageError = null
                                 showManageItemDialog = true
                             }) { Text("จัดการรายการที่เลือก") }
