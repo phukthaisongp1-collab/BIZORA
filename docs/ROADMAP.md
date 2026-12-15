@@ -313,3 +313,15 @@ These are not part of the current MVP and must not be implemented without a sepa
 - Evidence artifact ID: `16932385364`; SHA-256 `640ceadd63d15f2aed7beb96e896aeb089cbded45d8d6d8d2aa2f500a544353f`.
 - Debug APK extracted and ZIP integrity checked: `BIZORA-profit-chart-verified-debug.apk`, 13,474,473 bytes; SHA-256 `ee03397e1c337a4e78e19a56151a60f56ae2c152d4cc8e29ddbf22b8fb4eb453`. This is an internal debug/test APK, not an official release.
 - Physical-device review of the new chart, range menu, and redesigned screens remains pending. No official signing, keystore, release workflow, or Play distribution settings were changed.
+
+
+## Post-MVP — Dashboard Latest Transactions Section Removal (2026-12-16)
+
+**Status: IMPLEMENTED AND VERIFIED BY CI; physical-device review remains pending.**
+
+- Removed the “รายการล่าสุด” (latest transactions) section from the Dashboard only.
+- The change removes the Dashboard's latest-five-record presentation and its now-unused UI parameter. It does not delete or modify transaction records, Room persistence, transaction entry/edit/delete behavior, history screen, chart, or summary calculations.
+- Commit: `d7b089da6262050de470d293f4a975a017713af5`.
+- GitHub Actions run #37 (`49655794522`), tested exact commit above: **SUCCESS**. Debug Build, JVM Unit Tests, KVM setup, Android Emulator instrumentation, and evidence artifact upload all completed successfully.
+- Run URL: https://github.com/phukthaisongp1-collab/BIZORA/actions/runs/49655794522
+- Physical-device visual confirmation that the section is absent remains pending.
