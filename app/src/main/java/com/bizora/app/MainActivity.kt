@@ -4,6 +4,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +36,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +54,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.core.view.WindowCompat
@@ -59,6 +67,9 @@ import com.bizora.app.data.local.TransactionType
 import com.bizora.app.data.repository.RoomTransactionRepository
 import com.bizora.app.data.repository.TransactionRepository
 import com.bizora.app.domain.summary.DateRange
+import com.bizora.app.domain.summary.ProfitChartCalculator
+import com.bizora.app.domain.summary.ProfitChartPoint
+import com.bizora.app.domain.summary.ProfitChartRange
 import com.bizora.app.domain.summary.SummaryBucket
 import com.bizora.app.domain.summary.SummaryPeriod
 import com.bizora.app.domain.summary.SummaryPeriodFactory
@@ -185,7 +196,7 @@ private fun BizoraApp(repository: TransactionRepository) {
     when (screen) {
         AppScreen.HOME -> HomeScreen(
             today = today,
-            todayTotals = todayTotals,
+            records = history,
             latestRecords = history.take(5),
             isLoading = historyLoading,
             errorMessage = historyError,
@@ -198,6 +209,12 @@ private fun BizoraApp(repository: TransactionRepository) {
             },
             onAddExpense = {
                 selectedType = TransactionType.EXPENSE
+                statusMessage = null
+                actionError = null
+                screen = AppScreen.ENTRY
+            },
+            onAddCostOfGoods = {
+                selectedType = TransactionType.COST_OF_GOODS
                 statusMessage = null
                 actionError = null
                 screen = AppScreen.ENTRY
@@ -215,7 +232,11 @@ private fun BizoraApp(repository: TransactionRepository) {
         )
 
         AppScreen.ENTRY -> TransactionFormScreen(
-            title = if (selectedType == TransactionType.INCOME) "บันทึกรายรับ" else "บันทึกรายจ่าย",
+            title = when (selectedType) {
+                TransactionType.INCOME -> "บันทึกรายรับ"
+                TransactionType.EXPENSE -> "บันทึกค่าใช้จ่าย"
+                TransactionType.COST_OF_GOODS -> "บันทึกต้นทุนสินค้า"
+            },
             type = selectedType,
             initialRecord = null,
             isSaving = isSaving,
@@ -238,10 +259,10 @@ private fun BizoraApp(repository: TransactionRepository) {
                                         validation.description,
                                         validation.note
                                     )
-                                    statusMessage = if (selectedType == TransactionType.INCOME) {
-                                        "บันทึกรายรับเรียบร้อยแล้ว"
-                                    } else {
-                                        "บันทึกรายจ่ายเรียบร้อยแล้ว"
+                                    statusMessage = when (selectedType) {
+                                        TransactionType.INCOME -> "บันทึกรายรับเรียบร้อยแล้ว"
+                                        TransactionType.EXPENSE -> "บันทึกค่าใช้จ่ายเรียบร้อยแล้ว"
+                                        TransactionType.COST_OF_GOODS -> "บันทึกต้นทุนสินค้าเรียบร้อยแล้ว"
                                     }
                                     screen = AppScreen.HOME
                                 } catch (_: Exception) {
@@ -396,13 +417,14 @@ private fun BizoraApp(repository: TransactionRepository) {
 @Composable
 private fun HomeScreen(
     today: LocalDate,
-    todayTotals: Result<TransactionTotals>,
+    records: List<TransactionEntity>,
     latestRecords: List<TransactionEntity>,
     isLoading: Boolean,
     errorMessage: String?,
     statusMessage: String?,
     onAddIncome: () -> Unit,
     onAddExpense: () -> Unit,
+    onAddCostOfGoods: () -> Unit,
     onHistory: () -> Unit,
     onSummary: () -> Unit
 ) {
@@ -418,8 +440,7 @@ private fun HomeScreen(
         when {
             isLoading -> Card(colors = CardDefaults.cardColors(containerColor = BizoraSurface)) { Text("กำลังโหลดข้อมูล...", modifier = Modifier.padding(20.dp)) }
             errorMessage != null -> Card(colors = CardDefaults.cardColors(containerColor = BizoraSurface)) { Text(errorMessage, modifier = Modifier.padding(20.dp), color = MaterialTheme.colorScheme.error) }
-            todayTotals.isFailure -> Card(colors = CardDefaults.cardColors(containerColor = BizoraSurface)) { Text("ยอดรวมเกินขอบเขตที่ระบบรองรับ กรุณาตรวจสอบรายการ", modifier = Modifier.padding(20.dp), color = MaterialTheme.colorScheme.error) }
-            else -> SummaryTotalsCard(todayTotals.getOrThrow())
+            else -> ProfitLineChartCard(records = records, today = today)
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("บันทึกรายการ", style = MaterialTheme.typography.titleLarge)
@@ -430,6 +451,9 @@ private fun HomeScreen(
                 Button(onClick = onAddExpense, modifier = Modifier.weight(1f).height(58.dp).testTag("add_expense"), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = BizoraExpense)) {
                     Text("－ รายจ่าย", style = MaterialTheme.typography.titleMedium)
                 }
+            }
+            Button(onClick = onAddCostOfGoods, modifier = Modifier.fillMaxWidth().height(52.dp).testTag("add_cost_of_goods"), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF386F9A))) {
+                Text("＋ บันทึกต้นทุนสินค้า", style = MaterialTheme.typography.titleMedium)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -453,14 +477,14 @@ private fun HomeScreen(
                     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                         latestRecords.forEachIndexed { index, record ->
                             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                Box(modifier = Modifier.height(40.dp).background(if (record.type == TransactionType.INCOME) Color(0xFFE7F4ED) else Color(0xFFFCECEC), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                                    Text(if (record.type == TransactionType.INCOME) "+" else "−", color = if (record.type == TransactionType.INCOME) BizoraIncome else BizoraExpense, style = MaterialTheme.typography.titleLarge)
+                                Box(modifier = Modifier.height(40.dp).background(when (record.type) { TransactionType.INCOME -> Color(0xFFE7F4ED); TransactionType.EXPENSE -> Color(0xFFFCECEC); TransactionType.COST_OF_GOODS -> Color(0xFFEAF1F8) }, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                    Text(if (record.type == TransactionType.INCOME) "+" else "−", color = transactionColor(record.type), style = MaterialTheme.typography.titleLarge)
                                 }
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(record.description, style = MaterialTheme.typography.bodyLarge)
                                     Text(formatDate(record.transactionDate), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                Text((if (record.type == TransactionType.INCOME) "+" else "−") + formatAmount(record.amountSatang), color = if (record.type == TransactionType.INCOME) BizoraIncome else BizoraExpense, style = MaterialTheme.typography.titleSmall)
+                                Text((if (record.type == TransactionType.INCOME) "+" else "−") + formatAmount(record.amountSatang), color = transactionColor(record.type), style = MaterialTheme.typography.titleSmall)
                             }
                             if (index != latestRecords.lastIndex) HorizontalDivider(color = BizoraOutline)
                         }
@@ -471,6 +495,132 @@ private fun HomeScreen(
     }
 }
 
+private fun transactionColor(type: TransactionType): Color = when (type) {
+    TransactionType.INCOME -> BizoraIncome
+    TransactionType.EXPENSE -> BizoraExpense
+    TransactionType.COST_OF_GOODS -> Color(0xFF386F9A)
+}
+private fun transactionTypeLabel(type: TransactionType): String = when (type) {
+    TransactionType.INCOME -> "รายรับ"
+    TransactionType.EXPENSE -> "ค่าใช้จ่าย"
+    TransactionType.COST_OF_GOODS -> "ต้นทุนสินค้า"
+}
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ProfitLineChartCard(records: List<TransactionEntity>, today: LocalDate) {
+    var selectedRange by remember { mutableStateOf(ProfitChartRange.ALL) }
+    var menuExpanded by remember { mutableStateOf(false) }
+    var customStart by remember { mutableStateOf(today.minusDays(29)) }
+    var customEnd by remember { mutableStateOf(today) }
+    var showStartPicker by remember { mutableStateOf(false) }
+    var showEndPicker by remember { mutableStateOf(false) }
+    var showIncome by remember { mutableStateOf(true) }
+    var showExpenses by remember { mutableStateOf(true) }
+    var showProfit by remember { mutableStateOf(true) }
+    val pointsResult = remember(records, selectedRange, today, customStart, customEnd) {
+        runCatching { ProfitChartCalculator.calculate(records, selectedRange, today, customStart, customEnd) }
+    }
+    Card(Modifier.fillMaxWidth().testTag("profit_line_chart"), colors = CardDefaults.cardColors(containerColor = BizoraSurface), shape = RoundedCornerShape(20.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("กำไรสุทธิรายวัน", style = MaterialTheme.typography.titleLarge)
+                    Text("รายรับ − ต้นทุนสินค้า − ค่าใช้จ่าย", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Box {
+                    OutlinedButton(onClick = { menuExpanded = true }, modifier = Modifier.testTag("chart_range_menu")) { Text("${selectedRange.displayName} ▾") }
+                    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                        ProfitChartRange.entries.forEach { option ->
+                            DropdownMenuItem(text = { Text(option.displayName) }, onClick = {
+                                menuExpanded = false
+                                if (option == ProfitChartRange.CUSTOM) showStartPicker = true else selectedRange = option
+                            }, modifier = Modifier.testTag("chart_range_${option.name}"))
+                        }
+                    }
+                }
+            }
+            when {
+                pointsResult.isFailure -> Text("ยอดรวมเกินขอบเขตที่ระบบรองรับ กรุณาตรวจสอบรายการ", color = MaterialTheme.colorScheme.error)
+                pointsResult.getOrThrow().none { it.incomeSatang != 0L || it.expenseSatang != 0L } -> Text("ยังไม่มีข้อมูลในช่วงเวลานี้", modifier = Modifier.testTag("profit_chart_empty"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                else -> {
+                    val points = pointsResult.getOrThrow()
+                    val values = buildList {
+                        points.forEach { p ->
+                            if (showIncome) add(p.incomeSatang)
+                            if (showExpenses) add(p.expenseSatang)
+                            if (showProfit) add(p.netProfitSatang)
+                        }
+                    }
+                    val low = (values.minOrNull() ?: 0L).toDouble()
+                    val high = (values.maxOrNull() ?: 0L).toDouble()
+                    val yMin = if (low == high) minOf(0.0, low - 100.0) else minOf(0.0, low)
+                    val yMax = if (low == high) maxOf(0.0, high + 100.0) else maxOf(0.0, high)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.height(208.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                            Text(formatAmount(yMax.toLong()), style = MaterialTheme.typography.labelSmall)
+                            Text(formatAmount(((yMax + yMin) / 2.0).toLong()), style = MaterialTheme.typography.labelSmall)
+                            Text(formatAmount(yMin.toLong()), style = MaterialTheme.typography.labelSmall)
+                        }
+                        Canvas(Modifier.weight(1f).height(208.dp).testTag("profit_chart_canvas")) {
+                            drawProfitChartLine(points, showIncome, showExpenses, showProfit, yMin, yMax)
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(formatDate(points.first().date.toEpochDay()), style = MaterialTheme.typography.labelSmall)
+                        Text(formatDate(points.last().date.toEpochDay()), style = MaterialTheme.typography.labelSmall)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ChartLegend("กำไรสุทธิ", BizoraIncome, showProfit) { showProfit = !showProfit }
+                        ChartLegend("รายรับ", Color(0xFFE39A35), showIncome) { showIncome = !showIncome }
+                        ChartLegend("ต้นทุน+จ่าย", Color(0xFF386F9A), showExpenses) { showExpenses = !showExpenses }
+                    }
+                }
+            }
+        }
+    }
+    if (showStartPicker) {
+        val picker = rememberDatePickerState(initialSelectedDateMillis = customStart.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+        DatePickerDialog(onDismissRequest = { showStartPicker = false }, confirmButton = {
+            TextButton(onClick = {
+                picker.selectedDateMillis?.let { customStart = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+                showStartPicker = false
+                showEndPicker = true
+            }) { Text("ถัดไป") }
+        }, dismissButton = { TextButton(onClick = { showStartPicker = false }) { Text("ยกเลิก") } }) { DatePicker(state = picker) }
+    }
+    if (showEndPicker) {
+        val picker = rememberDatePickerState(initialSelectedDateMillis = customEnd.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+        DatePickerDialog(onDismissRequest = { showEndPicker = false }, confirmButton = {
+            TextButton(onClick = {
+                picker.selectedDateMillis?.let { val d = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate(); customEnd = if (d.isBefore(customStart)) customStart else d }
+                selectedRange = ProfitChartRange.CUSTOM
+                showEndPicker = false
+            }) { Text("ใช้ช่วงวันที่") }
+        }, dismissButton = { TextButton(onClick = { showEndPicker = false }) { Text("ยกเลิก") } }) { DatePicker(state = picker) }
+    }
+}
+@Composable
+private fun ChartLegend(label: String, color: Color, selected: Boolean, onClick: () -> Unit) {
+    Row(Modifier.clickable(onClick = onClick), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text("●", color = if (selected) color else MaterialTheme.colorScheme.outline)
+        Text(label, color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+    }
+}
+private fun DrawScope.drawProfitChartLine(points: List<ProfitChartPoint>, showIncome: Boolean, showExpenses: Boolean, showProfit: Boolean, minValue: Double, maxValue: Double) {
+    val left = 4f; val right = size.width - 4f; val top = 8f; val bottom = size.height - 8f
+    val span = (maxValue - minValue).coerceAtLeast(1.0)
+    fun x(i: Int) = if (points.size <= 1) (left + right) / 2f else left + (right - left) * i.toFloat() / (points.size - 1).toFloat()
+    fun y(v: Long) = bottom - ((v.toDouble() - minValue) / span).toFloat() * (bottom - top)
+    drawLine(Color(0xFFB9C5BE), Offset(left, y(0L)), Offset(right, y(0L)), strokeWidth = 1.5f)
+    fun series(value: (ProfitChartPoint) -> Long, color: Color) {
+        val path = Path()
+        points.forEachIndexed { i, p -> val point = Offset(x(i), y(value(p))); if (i == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y) }
+        if (points.size == 1) drawCircle(color, 4f, Offset(x(0), y(value(points.first())))) else drawPath(path, color, style = Stroke(width = 3f, cap = StrokeCap.Round))
+    }
+    if (showIncome) series({ it.incomeSatang }, Color(0xFFE39A35))
+    if (showExpenses) series({ it.expenseSatang }, Color(0xFF386F9A))
+    if (showProfit) series({ it.netProfitSatang }, BizoraIncome)
+}
 @Composable
 private fun SummaryTotalsCard(totals: TransactionTotals) {
     Card(
@@ -483,7 +633,7 @@ private fun SummaryTotalsCard(totals: TransactionTotals) {
             modifier = Modifier.fillMaxWidth().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("ยอดสุทธิจากรายการที่บันทึก", color = Color(0xFFD6EAE2), style = MaterialTheme.typography.labelLarge)
+            Text("กำไรสุทธิ", color = Color(0xFFD6EAE2), style = MaterialTheme.typography.labelLarge)
             Text(
                 "${formatAmount(totals.netSatang)} บาท",
                 color = Color.White,
@@ -496,7 +646,7 @@ private fun SummaryTotalsCard(totals: TransactionTotals) {
                     Text("${formatAmount(totals.incomeSatang)} บาท", color = Color.White, style = MaterialTheme.typography.titleMedium)
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("รายจ่าย", color = Color(0xFFD6EAE2), style = MaterialTheme.typography.labelMedium)
+                    Text("ค่าใช้จ่ายรวม", color = Color(0xFFD6EAE2), style = MaterialTheme.typography.labelMedium)
                     Text("${formatAmount(totals.expenseSatang)} บาท", color = Color.White, style = MaterialTheme.typography.titleMedium)
                 }
             }
@@ -569,7 +719,7 @@ private fun SummaryScreen(
             else -> {
                 SummaryTotalsCard(totalsResult.getOrThrow())
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("กราฟรายรับและรายจ่าย", style = MaterialTheme.typography.titleLarge)
+                    Text("สรุปรายรับและค่าใช้จ่าย", style = MaterialTheme.typography.titleLarge)
                     val buckets = bucketsResult.getOrThrow()
                     Card(colors = CardDefaults.cardColors(containerColor = BizoraSurface), shape = RoundedCornerShape(18.dp)) {
                         if (buckets.all { it.totals == TransactionTotals.ZERO }) {
@@ -613,7 +763,7 @@ private fun SummaryChartRow(bucket: SummaryBucket, maxAmount: Long) {
     ) {
         Text(bucket.label, style = MaterialTheme.typography.titleSmall)
         ChartBar("รายรับ", bucket.totals.incomeSatang, maxAmount, MaterialTheme.colorScheme.primary)
-        ChartBar("รายจ่าย", bucket.totals.expenseSatang, maxAmount, MaterialTheme.colorScheme.error)
+        ChartBar("ต้นทุน + ค่าใช้จ่าย", bucket.totals.expenseSatang, maxAmount, MaterialTheme.colorScheme.error)
     }
 }
 
@@ -684,14 +834,14 @@ private fun HistoryScreen(
                 items(records, key = { it.id }) { record ->
                     Card(modifier = Modifier.fillMaxWidth().clickable { onSelect(record.id) }.testTag("history_item_${record.id}"), colors = CardDefaults.cardColors(containerColor = BizoraSurface), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp), shape = RoundedCornerShape(16.dp)) {
                         Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Box(modifier = Modifier.height(42.dp).background(if (record.type == TransactionType.INCOME) Color(0xFFE7F4ED) else Color(0xFFFCECEC), RoundedCornerShape(13.dp)).padding(horizontal = 13.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                                Text(if (record.type == TransactionType.INCOME) "+" else "−", color = if (record.type == TransactionType.INCOME) BizoraIncome else BizoraExpense, style = MaterialTheme.typography.titleLarge)
+                            Box(modifier = Modifier.height(42.dp).background(when (record.type) { TransactionType.INCOME -> Color(0xFFE7F4ED); TransactionType.EXPENSE -> Color(0xFFFCECEC); TransactionType.COST_OF_GOODS -> Color(0xFFEAF1F8) }, RoundedCornerShape(13.dp)).padding(horizontal = 13.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                Text(if (record.type == TransactionType.INCOME) "+" else "−", color = transactionColor(record.type), style = MaterialTheme.typography.titleLarge)
                             }
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(record.description, style = MaterialTheme.typography.titleMedium)
-                                Text("${if (record.type == TransactionType.INCOME) "รายรับ" else "รายจ่าย"} · ${formatDate(record.transactionDate)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("${transactionTypeLabel(record.type)} · ${formatDate(record.transactionDate)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text((if (record.type == TransactionType.INCOME) "+" else "−") + formatAmount(record.amountSatang), color = if (record.type == TransactionType.INCOME) BizoraIncome else BizoraExpense, style = MaterialTheme.typography.titleSmall)
+                            Text((if (record.type == TransactionType.INCOME) "+" else "−") + formatAmount(record.amountSatang), color = transactionColor(record.type), style = MaterialTheme.typography.titleSmall)
                         }
                     }
                 }
@@ -733,7 +883,11 @@ private fun TransactionFormScreen(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = onBack, enabled = !isSaving) { Text("‹ กลับ") }
                 Text(title, style = MaterialTheme.typography.headlineMedium)
-                Text(if (type == TransactionType.INCOME) "เพิ่มเงินที่ได้รับ" else "บันทึกเงินที่จ่ายออก", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(when (type) {
+                    TransactionType.INCOME -> "เพิ่มเงินที่ได้รับ"
+                    TransactionType.EXPENSE -> "บันทึกค่าใช้จ่ายในการดำเนินงาน"
+                    TransactionType.COST_OF_GOODS -> "บันทึกต้นทุนสินค้าที่ขาย"
+                }, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Card(colors = CardDefaults.cardColors(containerColor = BizoraSurface), shape = RoundedCornerShape(18.dp)) {
                 Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -798,7 +952,7 @@ private fun TransactionFormScreen(
             enabled = !isSaving,
             modifier = Modifier.fillMaxWidth().height(54.dp).testTag("save_transaction"),
             shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = if (type == TransactionType.INCOME) BizoraIncome else BizoraExpense)
+            colors = ButtonDefaults.buttonColors(containerColor = transactionColor(type))
         ) { Text(if (isSaving) "กำลังบันทึก..." else saveLabel, style = MaterialTheme.typography.titleMedium) }
 
         if (onDelete != null) {

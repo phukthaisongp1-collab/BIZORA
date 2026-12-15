@@ -10,5 +10,6 @@ class TransactionTypeTest {
     fun transactionTypesExposeStableNamesForPersistence() {
         assertEquals("INCOME", TransactionType.INCOME.name)
         assertEquals("EXPENSE", TransactionType.EXPENSE.name)
+        assertEquals("COST_OF_GOODS", TransactionType.COST_OF_GOODS.name)
     }
 }

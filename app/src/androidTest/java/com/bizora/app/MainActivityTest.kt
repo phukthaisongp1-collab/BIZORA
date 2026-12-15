@@ -97,6 +97,20 @@ class MainActivityTest {
     }
 
     @Test
+    fun savesCostOfGoodsTransactionAsSeparateType() {
+        val initialCount = runBlocking { dao.count() }
+        composeRule.onNodeWithTag("add_cost_of_goods").performClick()
+        composeRule.onNodeWithTag("amount_input").performTextInput("30.25")
+        composeRule.onNodeWithTag("description_input").performTextInput("UI cost of goods test")
+        composeRule.onNodeWithTag("save_transaction").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) { composeRule.onAllNodesWithText("บันทึกต้นทุนสินค้าเรียบร้อยแล้ว").fetchSemanticsNodes().isNotEmpty() }
+        val saved = runBlocking { dao.observeHistory().first().first() }
+        assertEquals(initialCount + 1, runBlocking { dao.count() })
+        assertEquals(TransactionType.COST_OF_GOODS, saved.type)
+        assertEquals(3_025L, saved.amountSatang)
+    }
+
+    @Test
     fun historyShowsSavedRecordAndNewestFirst() {
         val repository = RoomTransactionRepository(dao)
         val olderId = runBlocking {

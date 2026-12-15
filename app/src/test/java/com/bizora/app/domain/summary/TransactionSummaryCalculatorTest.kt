@@ -15,7 +15,8 @@ class TransactionSummaryCalculatorTest {
         val records = listOf(
             transaction(TransactionType.INCOME, 12_550, LocalDate.of(2026, 12, 15)),
             transaction(TransactionType.INCOME, 2_000, LocalDate.of(2026, 12, 16)),
-            transaction(TransactionType.EXPENSE, 4_500, LocalDate.of(2026, 12, 16))
+            transaction(TransactionType.EXPENSE, 3_000, LocalDate.of(2026, 12, 16)),
+            transaction(TransactionType.COST_OF_GOODS, 1_500, LocalDate.of(2026, 12, 16))
         )
 
         val totals = TransactionSummaryCalculator.calculate(
@@ -25,6 +26,8 @@ class TransactionSummaryCalculatorTest {
 
         assertEquals(14_550L, totals.incomeSatang)
         assertEquals(4_500L, totals.expenseSatang)
+        assertEquals(1_500L, totals.costOfGoodsSatang)
+        assertEquals(3_000L, totals.operatingExpenseSatang)
         assertEquals(10_050L, totals.netSatang)
     }
 
