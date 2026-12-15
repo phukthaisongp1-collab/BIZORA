@@ -282,3 +282,17 @@ Potential future work may be evaluated after real usage:
 - AI explanations based on verified records.
 
 These are not part of the current MVP and must not be implemented without a separate approved specification.
+
+## UI Redesign — Transaction Form Keyboard Handling (2026-12-15)
+
+**Status:** Code and CI verification **PASSED**; physical-device visual verification remains pending.
+
+- Fixed the transaction form layout in `app/src/main/java/com/bizora/app/MainActivity.kt`: the input/date section scrolls independently, while validation feedback and primary actions remain in the bottom area; `imePadding()` adjusts the form for the software keyboard. Existing save validation and persistence behavior were retained.
+- Commit: `ec633b8635f39289e694207c1ed0612e007da2f2`.
+- GitHub Actions run #31 tested that exact commit: **SUCCESS**. Debug Build, JVM Unit Tests, KVM setup, Android Emulator instrumentation, and evidence upload all completed successfully.
+- JVM test evidence: **17 tests, 0 failures, 0 errors, 0 skipped**.
+- API 36 Android Emulator evidence: **17 instrumentation tests, 0 failures, 0 errors, 0 skipped**; includes income save, expense save, invalid amount rejection, edit/history, dashboard, summary, and six database/repository tests.
+- Run: https://github.com/phukthaisongp1-collab/BIZORA/actions/runs/49622493679
+- Evidence artifact ID: `16920565914`; SHA-256 `ff55e6114dd7e196d0fa093d1334ed541798d4fac55a0ebd42209b24f6871d4f`; expires 2026-12-29.
+- Remaining: install this verified debug build on the owner's TECNO Android 16 device and inspect the transaction form with the keyboard open, the status/navigation bar separation, and the redesigned screens. Emulator success does not establish physical-device visual acceptance.
+
