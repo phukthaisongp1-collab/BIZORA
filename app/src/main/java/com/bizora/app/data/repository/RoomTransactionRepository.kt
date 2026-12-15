@@ -15,10 +15,16 @@ class RoomTransactionRepository(
         amountSatang: Long,
         transactionDate: Long,
         description: String,
-        note: String?
+        note: String?,
+        expenseItemId: Long?,
+        quantityKg: Long?
     ): Long {
         require(amountSatang > 0L) { "Amount must be positive." }
         require(description.isNotBlank()) { "Description must not be blank." }
+        require(quantityKg == null || quantityKg > 0L) { "Quantity must be a positive whole number." }
+        require(type == TransactionType.EXPENSE || (expenseItemId == null && quantityKg == null)) {
+            "Expense catalog fields are only valid for expense transactions."
+        }
 
         val timestamp = currentTimeMillis()
         return transactionDao.insert(
@@ -29,7 +35,9 @@ class RoomTransactionRepository(
                 description = description.trim(),
                 note = note?.trim()?.takeIf { it.isNotEmpty() },
                 createdAt = timestamp,
-                updatedAt = timestamp
+                updatedAt = timestamp,
+                expenseItemId = expenseItemId,
+                quantityKg = quantityKg
             )
         )
     }
@@ -46,10 +54,13 @@ class RoomTransactionRepository(
         amountSatang: Long,
         transactionDate: Long,
         description: String,
-        note: String?
+        note: String?,
+        expenseItemId: Long?,
+        quantityKg: Long?
     ): Boolean {
         require(amountSatang > 0L) { "Amount must be positive." }
         require(description.isNotBlank()) { "Description must not be blank." }
+        require(quantityKg == null || quantityKg > 0L) { "Quantity must be a positive whole number." }
 
         val existing = transactionDao.findById(id) ?: return false
         val nextTimestamp = maxOf(currentTimeMillis(), existing.updatedAt + 1L)
@@ -59,7 +70,9 @@ class RoomTransactionRepository(
             transactionDate = transactionDate,
             description = description.trim(),
             note = note?.trim()?.takeIf { it.isNotEmpty() },
-            updatedAt = nextTimestamp
+            updatedAt = nextTimestamp,
+            expenseItemId = expenseItemId ?: existing.expenseItemId,
+            quantityKg = quantityKg ?: existing.quantityKg
         )
         return transactionDao.update(updated) == 1
     }

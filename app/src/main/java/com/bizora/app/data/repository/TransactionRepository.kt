@@ -10,7 +10,9 @@ interface TransactionRepository {
         amountSatang: Long,
         transactionDate: Long,
         description: String,
-        note: String?
+        note: String?,
+        expenseItemId: Long? = null,
+        quantityKg: Long? = null
     ): Long
 
     fun observeHistory(): Flow<List<TransactionEntity>>
@@ -23,7 +25,9 @@ interface TransactionRepository {
         amountSatang: Long,
         transactionDate: Long,
         description: String,
-        note: String?
+        note: String?,
+        expenseItemId: Long? = null,
+        quantityKg: Long? = null
     ): Boolean
 
     suspend fun delete(id: Long): Boolean

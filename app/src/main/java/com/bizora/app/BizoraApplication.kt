@@ -11,6 +11,8 @@ class BizoraApplication : Application() {
             applicationContext,
             BizoraDatabase::class.java,
             "bizora.db"
-        ).build()
+        )
+            .addMigrations(BizoraDatabase.MIGRATION_1_2)
+            .build()
     }
 }

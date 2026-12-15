@@ -13,5 +13,7 @@ data class TransactionEntity(
     val description: String,
     val note: String? = null,
     val createdAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val expenseItemId: Long? = null,
+    val quantityKg: Long? = null
 )
