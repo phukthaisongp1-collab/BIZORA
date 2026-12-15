@@ -260,6 +260,18 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 - Physical-device appearance of the new launcher icon has not yet been verified. Install the newly built debug APK on a device to confirm launcher rendering.
 - No application feature logic, signing, keystore, release workflow, or official distribution settings were changed.
 
+## Post-MVP — UI Redesign Follow-up (2026-12-16)
+
+**Status: IN PROGRESS — Build and JVM Unit Tests PASS; Android Emulator instrumentation FAILS. Not accepted or closed.**
+
+- Approved scope: redesign existing BIZORA screens while preserving business functions, Room data, calculations, and validation; no new business features.
+- UI commits on `main`: `8656df5619c0ea105a7f4c1ba1db70705e4cf640` (Dashboard), `5ad89557643f8fa7b5334d748dfd27fce45d4806` (Summaries and History), `497fb4d6af9cf535afe7f58570c28a0ca83dd0a6` (transaction forms), and `af9acfb54a00952584cbda9d652efdebaa0006b6` (hide keyboard before validation/save).
+- CI run #30 (`49543206710`) tested exact commit `af9acfb54a00952584cbda9d652efdebaa0006b6`: project validation, SDK setup, Debug Build, and JVM Unit Tests passed; KVM setup and Emulator boot passed; instrumentation ran but failed. Evidence artifact ID: `16881131897`.
+- Emulator report: 17 instrumentation tests, 4 failures, 0 errors, 0 skipped. Failures: `savesExpenseTransactionFromEntryScreen` (Compose timeout), `invalidAmountDoesNotCreateTransaction` (expected validation text not displayed), `editingRecordPreservesCreatedAtAndRefreshesHistory` (Compose timeout), and `savesIncomeTransactionFromEntryScreen` (Compose timeout). The other 13 tests passed, including all 6 database tests.
+- The keyboard-dismissal change did not resolve these failures. Root cause is not yet established; do not attribute them to the keyboard or weaken tests without further evidence.
+- Next action: inspect the four failing test flows and their corresponding logcat/test source, identify the actual UI interaction/state issue, fix it, then rerun full verification. Physical-device status/navigation-bar separation and overall UI appearance on TECNO Android 16 also remain unverified.
+- Run URL: https://github.com/phukthaisongp1-collab/BIZORA/actions/runs/49543206710
+
 ## Later — Only After MVP Feedback and Approval
 
 Potential future work may be evaluated after real usage:
