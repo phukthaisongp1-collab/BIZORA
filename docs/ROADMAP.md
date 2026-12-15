@@ -247,6 +247,19 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 - Distribution and signing remain within explicitly approved settings.
 - Final handover record is complete.
 
+## Post-Phase 6 — Launcher App Icon Update
+
+**Status: IMPLEMENTED AND VERIFIED — CI SUCCESS**
+
+- Added the BIZORA launcher icon asset and connected it through the Android application manifest.
+- Commit: `17853bace3309df8baef6010120318b3f63ead80`.
+- GitHub Actions run #23 (`49466052187`), tested exact commit above: **SUCCESS**.
+- Debug Build, JVM Unit Tests, Android Emulator instrumentation, and evidence artifact upload all passed.
+- Evidence artifact ID: `16845057155`; SHA-256: `b0fc8630aca2bf959ef9eed63e65df00272832f1e7e200dfd4b917e1ef70bede`; expires `2026-12-29T04:55:27Z`.
+- CI run: https://github.com/phukthaisongp1-collab/BIZORA/actions/runs/49466052187
+- Physical-device appearance of the new launcher icon has not yet been verified. Install the newly built debug APK on a device to confirm launcher rendering.
+- No application feature logic, signing, keystore, release workflow, or official distribution settings were changed.
+
 ## Later — Only After MVP Feedback and Approval
 
 Potential future work may be evaluated after real usage:
