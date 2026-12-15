@@ -589,9 +589,9 @@ private fun shiftDate(date: LocalDate, period: SummaryPeriod, direction: Long): 
     when (period) {
         SummaryPeriod.DAILY -> date.plusDays(direction)
         SummaryPeriod.WEEKLY -> date.plusWeeks(direction)
-        SummaryPeriod.MONTHLY -> date.plusMonths(direction)
-        SummaryPeriod.THREE_MONTHS -> date.plusMonths(direction * 3)
-        SummaryPeriod.YEARLY -> date.plusYears(direction)
+        SummaryPeriod.MONTHLY -> date.withDayOfMonth(1).plusMonths(direction)
+        SummaryPeriod.THREE_MONTHS -> date.withDayOfMonth(1).plusMonths(direction * 3)
+        SummaryPeriod.YEARLY -> date.withDayOfYear(1).plusYears(direction)
     }
 
 @Composable
