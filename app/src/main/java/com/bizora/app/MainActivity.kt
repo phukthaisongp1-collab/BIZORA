@@ -63,6 +63,8 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.bizora.app.data.local.ExpenseItemDao
+import com.bizora.app.data.local.ExpenseItemEntity
 import com.bizora.app.data.local.TransactionEntity
 import com.bizora.app.data.local.TransactionType
 import com.bizora.app.data.repository.RoomTransactionRepository
@@ -107,7 +109,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize().safeDrawingPadding(),
                     color = BizoraBackground
                 ) {
-                    BizoraApp(repository = transactionRepository)
+                    BizoraApp(repository = transactionRepository, expenseItemDao = (application as BizoraApplication).database.expenseItemDao())
                 }
             }
         }
@@ -156,11 +158,12 @@ private enum class AppScreen {
 }
 
 @Composable
-private fun BizoraApp(repository: TransactionRepository) {
+private fun BizoraApp(repository: TransactionRepository, expenseItemDao: ExpenseItemDao) {
     var screen by remember { mutableStateOf(AppScreen.HOME) }
     var selectedType by remember { mutableStateOf(TransactionType.INCOME) }
     var selectedRecord by remember { mutableStateOf<TransactionEntity?>(null) }
     var history by remember { mutableStateOf<List<TransactionEntity>>(emptyList()) }
+    var expenseItems by remember { mutableStateOf<List<ExpenseItemEntity>>(emptyList()) }
     var historyLoading by remember { mutableStateOf(true) }
     var historyError by remember { mutableStateOf<String?>(null) }
     var actionError by remember { mutableStateOf<String?>(null) }
@@ -191,6 +194,10 @@ private fun BizoraApp(repository: TransactionRepository) {
                 SummaryPeriodFactory.range(SummaryPeriod.DAILY, today)
             )
         }
+    }
+
+    LaunchedEffect(expenseItemDao) {
+        expenseItemDao.observeActive().collect { items -> expenseItems = items }
     }
 
     LaunchedEffect(repository) {
@@ -255,9 +262,21 @@ private fun BizoraApp(repository: TransactionRepository) {
             errorMessage = actionError,
             saveLabel = "บันทึก",
             onBack = { if (!isSaving) screen = AppScreen.HOME },
-            onSave = { amount, date, description, note ->
+            expenseItems = expenseItems,
+            onCreateExpenseItem = { name, mode ->
+                expenseItemDao.insert(
+                    ExpenseItemEntity(
+                        name = name.trim(),
+                        normalizedName = ExpenseItemEntity.normalizeName(name),
+                        entryMode = mode,
+                        lastUsedAt = System.currentTimeMillis()
+                    )
+                )
+            },
+            onSave = { amount, date, description, note, expenseItemId, quantityKg ->
                 if (!isSaving) {
-                    when (val validation = TransactionInputValidator.validate(amount, description, note)) {
+                    val effectiveDescription = if (selectedType == TransactionType.INCOME) "รายรับ" else description
+                    when (val validation = TransactionInputValidator.validate(amount, effectiveDescription, note)) {
                         is TransactionValidationResult.Invalid -> actionError = validation.message
                         is TransactionValidationResult.Valid -> {
                             isSaving = true
@@ -269,8 +288,16 @@ private fun BizoraApp(repository: TransactionRepository) {
                                         validation.amountSatang,
                                         date,
                                         validation.description,
-                                        validation.note
+                                        validation.note,
+                                        expenseItemId,
+                                        quantityKg
                                     )
+                                    if (selectedType == TransactionType.EXPENSE && expenseItemId != null) {
+                                        expenseItemDao.recordUse(expenseItemId, System.currentTimeMillis())
+                                    }
+                                    if (selectedType == TransactionType.EXPENSE && expenseItemId != null) {
+                                        expenseItemDao.recordUse(expenseItemId, System.currentTimeMillis())
+                                    }
                                     statusMessage = when (selectedType) {
                                         TransactionType.INCOME -> "บันทึกรายรับเรียบร้อยแล้ว"
                                         TransactionType.EXPENSE -> "บันทึกค่าใช้จ่ายเรียบร้อยแล้ว"
@@ -318,7 +345,6 @@ private fun BizoraApp(repository: TransactionRepository) {
             val record = selectedRecord
             if (record == null) {
                 Text("ไม่พบรายการที่ต้องการแก้ไข")
-                TextButton(onClick = { screen = AppScreen.HISTORY }) { Text("ย้อนกลับ") }
             } else {
                 TransactionFormScreen(
                     title = "แก้ไขรายการ",
@@ -329,7 +355,7 @@ private fun BizoraApp(repository: TransactionRepository) {
                     saveLabel = "บันทึกการแก้ไข",
                     onBack = { if (!isSaving && !isDeleting) screen = AppScreen.HISTORY },
                     onDelete = { showDeleteConfirmation = true },
-                    onSave = { amount, date, description, note ->
+                    onSave = { amount, date, description, note, expenseItemId, quantityKg ->
                         if (!isSaving) {
                             when (val validation = TransactionInputValidator.validate(amount, description, note)) {
                                 is TransactionValidationResult.Invalid -> actionError = validation.message
@@ -344,7 +370,9 @@ private fun BizoraApp(repository: TransactionRepository) {
                                                 validation.amountSatang,
                                                 date,
                                                 validation.description,
-                                                validation.note
+                                                validation.note,
+                                                expenseItemId,
+                                                quantityKg
                                             )
                                             if (updated) {
                                                 selectedRecord = null
@@ -667,7 +695,6 @@ private fun SummaryScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = onBack, modifier = Modifier.testTag("summary_back")) { Text("‹ กลับหน้าหลัก") }
             Text("สรุปรายรับ–รายจ่าย", style = MaterialTheme.typography.headlineMedium)
             Text("ตรวจสอบภาพรวมตามช่วงเวลาที่เลือก", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -796,7 +823,6 @@ private fun HistoryScreen(
 ) {
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = onBack, modifier = Modifier.testTag("history_back")) { Text("‹ กลับหน้าหลัก") }
             Text("ประวัติรายการ", style = MaterialTheme.typography.headlineMedium)
             Text("รายการรับเข้าและจ่ายออกทั้งหมด", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -844,17 +870,47 @@ private fun TransactionFormScreen(
     errorMessage: String?,
     saveLabel: String,
     onBack: () -> Unit,
-    onSave: (String, Long, String, String) -> Unit,
+    onSave: (String, Long, String, String, Long?, Long?) -> Unit,
+    expenseItems: List<ExpenseItemEntity> = emptyList(),
+    onCreateExpenseItem: suspend (String, String) -> Long = { _, _ -> 0L },
     onDelete: (() -> Unit)? = null
 ) {
+    val isNewIncome = initialRecord == null && type == TransactionType.INCOME
+    val isNewExpense = initialRecord == null && type == TransactionType.EXPENSE
     var amount by remember(initialRecord?.id) { mutableStateOf(initialRecord?.let { formatAmount(it.amountSatang) } ?: "") }
-    var description by remember(initialRecord?.id) { mutableStateOf(initialRecord?.description ?: "") }
+    var description by remember(initialRecord?.id) { mutableStateOf(initialRecord?.description ?: if (isNewIncome) "รายรับ" else "") }
     var note by remember(initialRecord?.id) { mutableStateOf(initialRecord?.note ?: "") }
     var selectedDate by remember(initialRecord?.id) {
         mutableStateOf(initialRecord?.let { LocalDate.ofEpochDay(it.transactionDate) } ?: BusinessDateProvider.today())
     }
+    var selectedExpenseItemId by remember(initialRecord?.id) { mutableStateOf(initialRecord?.expenseItemId) }
+    var quantityInput by remember(initialRecord?.id) { mutableStateOf(initialRecord?.quantityKg?.toString() ?: "") }
     var showDatePicker by remember { mutableStateOf(false) }
     val keyboardController = LocalSoftwareKeyboardController.current
+    val coroutineScope = rememberCoroutineScope()
+    val selectedExpenseItem = expenseItems.firstOrNull { it.id == selectedExpenseItemId }
+    val isQuantityMode = selectedExpenseItem?.entryMode == ExpenseItemEntity.MODE_QUANTITY_KG
+    val filteredItems = remember(expenseItems, description) {
+        if (description.isBlank()) expenseItems else expenseItems.filter { it.name.contains(description.trim(), ignoreCase = true) }
+    }
+    var showAllExpenseItems by remember { mutableStateOf(false) }
+    var showNewItemDialog by remember { mutableStateOf(false) }
+    var newItemName by remember { mutableStateOf("") }
+    var newItemMode by remember { mutableStateOf(ExpenseItemEntity.MODE_AMOUNT_ONLY) }
+    var similarItems by remember { mutableStateOf<List<ExpenseItemEntity>>(emptyList()) }
+    var showSimilarWarning by remember { mutableStateOf(false) }
+    var pendingNewItemName by remember { mutableStateOf("") }
+    var pendingNewItemMode by remember { mutableStateOf(ExpenseItemEntity.MODE_AMOUNT_ONLY) }
+
+    suspend fun createItem(name: String, mode: String) {
+        val id = onCreateExpenseItem(name, mode)
+        if (id > 0L) {
+            selectedExpenseItemId = id
+            description = name.trim()
+            newItemName = ""
+            showNewItemDialog = false
+        }
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().imePadding().padding(horizontal = 20.dp, vertical = 12.dp),
@@ -865,7 +921,6 @@ private fun TransactionFormScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = onBack, enabled = !isSaving) { Text("‹ กลับ") }
                 Text(title, style = MaterialTheme.typography.headlineMedium)
                 Text(when (type) {
                     TransactionType.INCOME -> "เพิ่มเงินที่ได้รับ"
@@ -875,81 +930,209 @@ private fun TransactionFormScreen(
             }
             Card(colors = CardDefaults.cardColors(containerColor = BizoraSurface), shape = RoundedCornerShape(18.dp)) {
                 Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text("รายละเอียดรายการ", style = MaterialTheme.typography.titleMedium)
-                    androidx.compose.material3.OutlinedTextField(
-                        value = amount,
-                        onValueChange = { amount = it },
-                        label = { Text("จำนวนเงิน (บาท)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        enabled = !isSaving,
-                        modifier = Modifier.fillMaxWidth().testTag("amount_input")
-                    )
-                    androidx.compose.material3.OutlinedTextField(
-                        value = description,
-                        onValueChange = { description = it },
-                        label = { Text("รายละเอียดรายการ") },
-                        singleLine = true,
-                        enabled = !isSaving,
-                        modifier = Modifier.fillMaxWidth().testTag("description_input")
-                    )
-                    androidx.compose.material3.OutlinedTextField(
-                        value = note,
-                        onValueChange = { note = it },
-                        label = { Text("หมายเหตุ (ไม่บังคับ)") },
-                        enabled = !isSaving,
-                        modifier = Modifier.fillMaxWidth().testTag("note_input")
-                    )
+                    if (isNewIncome) {
+                        Text("จำนวนเงินรายรับ", style = MaterialTheme.typography.titleMedium)
+                        androidx.compose.material3.OutlinedTextField(
+                            value = amount,
+                            onValueChange = { amount = it },
+                            label = { Text("จำนวนเงิน (บาท)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            enabled = !isSaving,
+                            modifier = Modifier.fillMaxWidth().testTag("amount_input")
+                        )
+                    } else if (isNewExpense) {
+                        Text("รายละเอียดรายการ", style = MaterialTheme.typography.titleMedium)
+                        androidx.compose.material3.OutlinedTextField(
+                            value = description,
+                            onValueChange = { description = it; selectedExpenseItemId = null },
+                            label = { Text("ค้นหาหรือเลือกรายการรายจ่าย") },
+                            singleLine = true,
+                            enabled = !isSaving,
+                            modifier = Modifier.fillMaxWidth().testTag("description_input")
+                        )
+                        val visibleItems = if (showAllExpenseItems) filteredItems else filteredItems.take(6)
+                        if (visibleItems.isNotEmpty()) {
+                            Text(if (showAllExpenseItems) "รายการทั้งหมด" else "รายการที่ใช้บ่อย", style = MaterialTheme.typography.labelLarge)
+                            visibleItems.forEach { item ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().background(
+                                        if (selectedExpenseItemId == item.id) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                        RoundedCornerShape(12.dp)
+                                    ).clickable {
+                                        selectedExpenseItemId = item.id
+                                        description = item.name
+                                        quantityInput = ""
+                                    }.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                                ) {
+                                    Column {
+                                        Text(item.name, style = MaterialTheme.typography.bodyLarge)
+                                        Text(if (item.entryMode == ExpenseItemEntity.MODE_QUANTITY_KG) "จำนวนกิโลกรัม" else "จำนวนเงินอย่างเดียว", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    if (selectedExpenseItemId == item.id) Text("เลือกแล้ว", color = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { showAllExpenseItems = !showAllExpenseItems }) {
+                                Text(if (showAllExpenseItems) "แสดงรายการใช้บ่อย" else "ดูรายการทั้งหมด")
+                            }
+                            TextButton(onClick = { newItemName = description; showNewItemDialog = true }) { Text("＋ เพิ่มรายการใหม่") }
+                        }
+                        if (selectedExpenseItem != null && isQuantityMode) {
+                            androidx.compose.material3.OutlinedTextField(
+                                value = quantityInput,
+                                onValueChange = { value -> if (value.all { it.isDigit() }) quantityInput = value },
+                                label = { Text("จำนวน (กิโลกรัม)") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                enabled = !isSaving,
+                                modifier = Modifier.fillMaxWidth().testTag("quantity_kg_input")
+                            )
+                            val quantity = quantityInput.toLongOrNull()
+                            val amountSatang = TransactionInputValidator.parseAmountToSatang(amount)
+                            if (quantity != null && quantity > 0L && amountSatang != null) {
+                                Text("ราคาเฉลี่ย ${formatAmount(amountSatang / quantity)} บาท/กก.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                        Text("จำนวนเงิน", style = MaterialTheme.typography.titleMedium)
+                        androidx.compose.material3.OutlinedTextField(
+                            value = amount,
+                            onValueChange = { amount = it },
+                            label = { Text("จำนวนเงินทั้งหมด (บาท)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            enabled = !isSaving,
+                            modifier = Modifier.fillMaxWidth().testTag("amount_input")
+                        )
+                        if (selectedExpenseItemId == null) Text("กรุณาเลือกรายการเดิมหรือเพิ่มรายการใหม่", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        Text("รายละเอียดรายการ", style = MaterialTheme.typography.titleMedium)
+                        androidx.compose.material3.OutlinedTextField(
+                            value = description,
+                            onValueChange = { description = it },
+                            label = { Text("รายละเอียดรายการ") },
+                            singleLine = true,
+                            enabled = !isSaving,
+                            modifier = Modifier.fillMaxWidth().testTag("description_input")
+                        )
+                        androidx.compose.material3.OutlinedTextField(
+                            value = amount,
+                            onValueChange = { amount = it },
+                            label = { Text("จำนวนเงิน (บาท)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            enabled = !isSaving,
+                            modifier = Modifier.fillMaxWidth().testTag("amount_input")
+                        )
+                        androidx.compose.material3.OutlinedTextField(
+                            value = note,
+                            onValueChange = { note = it },
+                            label = { Text("หมายเหตุ (ไม่บังคับ)") },
+                            enabled = !isSaving,
+                            modifier = Modifier.fillMaxWidth().testTag("note_input")
+                        )
+                    }
                 }
             }
-            Card(colors = CardDefaults.cardColors(containerColor = BizoraSurface), shape = RoundedCornerShape(18.dp)) {
-                Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("วันที่ทำรายการ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(formatDate(selectedDate.toEpochDay()), style = MaterialTheme.typography.titleMedium)
-                    OutlinedButton(onClick = { showDatePicker = true }, enabled = !isSaving, modifier = Modifier.fillMaxWidth().testTag("select_date")) {
-                        Text("เลือกวันที่")
+            if (!isNewIncome) {
+                Card(colors = CardDefaults.cardColors(containerColor = BizoraSurface), shape = RoundedCornerShape(18.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("วันที่ทำรายการ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(formatDate(selectedDate.toEpochDay()), style = MaterialTheme.typography.titleMedium)
+                        OutlinedButton(onClick = { showDatePicker = true }, enabled = !isSaving, modifier = Modifier.fillMaxWidth().testTag("select_date")) { Text("เลือกวันที่") }
                     }
                 }
             }
         }
-
         if (errorMessage != null) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEEEE)),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text(
-                    errorMessage,
-                    modifier = Modifier.padding(12.dp),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium
-                )
+            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEEEE)), shape = RoundedCornerShape(12.dp)) {
+                Text(errorMessage, modifier = Modifier.padding(12.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             }
         }
-
         Button(
             onClick = {
                 keyboardController?.hide()
-                onSave(amount, selectedDate.toEpochDay(), description, note)
+                val selectedDescription = if (isNewIncome) "รายรับ" else description
+                val finalQuantity = if (isQuantityMode) quantityInput.toLongOrNull() else if (initialRecord != null) initialRecord.quantityKg else null
+                onSave(
+                    amount,
+                    if (isNewIncome) BusinessDateProvider.today().toEpochDay() else selectedDate.toEpochDay(),
+                    selectedDescription,
+                    if (isNewIncome || isNewExpense) "" else note,
+                    if (isNewExpense) selectedExpenseItemId else initialRecord?.expenseItemId,
+                    finalQuantity
+                )
             },
-            enabled = !isSaving,
+            enabled = !isSaving && (!isNewExpense || (selectedExpenseItemId != null && (!isQuantityMode || quantityInput.toLongOrNull()?.let { it > 0L } == true))),
             modifier = Modifier.fillMaxWidth().height(54.dp).testTag("save_transaction"),
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(containerColor = transactionColor(type))
         ) { Text(if (isSaving) "กำลังบันทึก..." else saveLabel, style = MaterialTheme.typography.titleMedium) }
-
         if (onDelete != null) {
-            OutlinedButton(
-                onClick = onDelete,
-                enabled = !isSaving,
-                modifier = Modifier.fillMaxWidth().height(50.dp).testTag("delete_transaction")
-            ) {
+            OutlinedButton(onClick = onDelete, enabled = !isSaving, modifier = Modifier.fillMaxWidth().height(50.dp).testTag("delete_transaction")) {
                 Text("ลบรายการ", color = MaterialTheme.colorScheme.error)
             }
         }
     }
-
+    if (showNewItemDialog) {
+        AlertDialog(
+            onDismissRequest = { showNewItemDialog = false },
+            title = { Text("เพิ่มรายการรายจ่าย") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    androidx.compose.material3.OutlinedTextField(value = newItemName, onValueChange = { newItemName = it }, label = { Text("ชื่อรายการ") }, singleLine = true, modifier = Modifier.testTag("new_expense_item_name"))
+                    Text("เลือกรูปแบบการบันทึก")
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        androidx.compose.material3.RadioButton(selected = newItemMode == ExpenseItemEntity.MODE_QUANTITY_KG, onClick = { newItemMode = ExpenseItemEntity.MODE_QUANTITY_KG }, modifier = Modifier.testTag("new_expense_mode_quantity"))
+                        Text("จำนวนกิโลกรัม + จำนวนเงิน")
+                    }
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        androidx.compose.material3.RadioButton(selected = newItemMode == ExpenseItemEntity.MODE_AMOUNT_ONLY, onClick = { newItemMode = ExpenseItemEntity.MODE_AMOUNT_ONLY }, modifier = Modifier.testTag("new_expense_mode_amount"))
+                        Text("จำนวนเงินอย่างเดียว")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = newItemName.isNotBlank(), modifier = Modifier.testTag("new_expense_item_save"), onClick = {
+                    val normalized = ExpenseItemEntity.normalizeName(newItemName)
+                    val matches = expenseItems.filter { item ->
+                        item.normalizedName == normalized || item.normalizedName.contains(normalized) ||
+                            normalized.contains(item.normalizedName) || levenshteinDistance(item.normalizedName, normalized) <= 2
+                    }
+                    if (matches.isNotEmpty()) {
+                        pendingNewItemName = newItemName.trim()
+                        pendingNewItemMode = newItemMode
+                        similarItems = matches
+                        showSimilarWarning = true
+                        showNewItemDialog = false
+                    } else coroutineScope.launch { createItem(newItemName, newItemMode) }
+                }) { Text("บันทึก") }
+            },
+            dismissButton = { TextButton(onClick = { showNewItemDialog = false }) { Text("ยกเลิก") } }
+        )
+    }
+    if (showSimilarWarning) {
+        AlertDialog(
+            onDismissRequest = { showSimilarWarning = false },
+            title = { Text("พบรายการที่ชื่อคล้ายกัน") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("ตรวจสอบก่อนว่าเป็นรายการเดิมหรือรายการใหม่")
+                    similarItems.forEach { item ->
+                        TextButton(onClick = { selectedExpenseItemId = item.id; description = item.name; showSimilarWarning = false }) { Text("ใช้รายการเดิม: ${item.name}") }
+                    }
+                    Text("หากเป็นคนละรายการ สามารถสร้างใหม่ได้")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { coroutineScope.launch { createItem(pendingNewItemName, pendingNewItemMode) }; showSimilarWarning = false }) { Text("ยืนยันสร้างรายการใหม่") }
+            },
+            dismissButton = { TextButton(onClick = { showSimilarWarning = false }) { Text("ยกเลิก") } }
+        )
+    }
     if (showDatePicker) {
         val initialMillis = selectedDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
@@ -957,15 +1140,29 @@ private fun TransactionFormScreen(
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
                 TextButton(onClick = {
-                    datePickerState.selectedDateMillis?.let { millis ->
-                        selectedDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
-                    }
+                    datePickerState.selectedDateMillis?.let { millis -> selectedDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate() }
                     showDatePicker = false
                 }) { Text("ยืนยัน") }
             },
             dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("ยกเลิก") } }
         ) { DatePicker(state = datePickerState) }
     }
+}
+
+private fun levenshteinDistance(left: String, right: String): Int {
+    if (left.isEmpty()) return right.length
+    if (right.isEmpty()) return left.length
+    val previous = IntArray(right.length + 1) { it }
+    val current = IntArray(right.length + 1)
+    left.forEachIndexed { index, leftChar ->
+        current[0] = index + 1
+        right.forEachIndexed { column, rightChar ->
+            val cost = if (leftChar == rightChar) 0 else 1
+            current[column + 1] = minOf(current[column] + 1, previous[column + 1] + 1, previous[column] + cost)
+        }
+        for (column in previous.indices) previous[column] = current[column]
+    }
+    return previous[right.length]
 }
 
 private fun formatAmount(amountSatang: Long): String =

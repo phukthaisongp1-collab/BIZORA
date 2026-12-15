@@ -1,5 +1,6 @@
 package com.bizora.app
 
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -44,8 +45,8 @@ class MainActivityTest {
         val initialCount = runBlocking { dao.count() }
 
         composeRule.onNodeWithTag("add_income").performClick()
+        composeRule.onNodeWithTag("description_input").assertDoesNotExist()
         composeRule.onNodeWithTag("amount_input").performTextInput("125.50")
-        composeRule.onNodeWithTag("description_input").performTextInput("UI income test")
         composeRule.onNodeWithTag("save_transaction").performClick()
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
@@ -57,7 +58,7 @@ class MainActivityTest {
         assertEquals(initialCount + 1, runBlocking { dao.count() })
         assertEquals(TransactionType.INCOME, history.first().type)
         assertEquals(12_550L, history.first().amountSatang)
-        assertEquals("UI income test", history.first().description)
+        assertEquals("รายรับ", history.first().description)
     }
 
     @Test
@@ -65,8 +66,12 @@ class MainActivityTest {
         val initialCount = runBlocking { dao.count() }
 
         composeRule.onNodeWithTag("add_expense").performClick()
+        composeRule.onNodeWithText("＋ เพิ่มรายการใหม่").performClick()
+        composeRule.onNodeWithTag("new_expense_item_name").performTextInput("UI expense test")
+        composeRule.onNodeWithTag("new_expense_item_save").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("UI expense test").performClick()
         composeRule.onNodeWithTag("amount_input").performTextInput("45")
-        composeRule.onNodeWithTag("description_input").performTextInput("UI expense test")
         composeRule.onNodeWithTag("save_transaction").performClick()
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
@@ -87,7 +92,6 @@ class MainActivityTest {
 
         composeRule.onNodeWithTag("add_income").performClick()
         composeRule.onNodeWithTag("amount_input").performTextInput("0")
-        composeRule.onNodeWithTag("description_input").performTextInput("Invalid amount")
         composeRule.onNodeWithTag("save_transaction").performClick()
 
         composeRule.onNodeWithText(
