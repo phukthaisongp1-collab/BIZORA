@@ -2,7 +2,8 @@ package com.bizora.app
 
 import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -50,6 +51,8 @@ class MainActivityTest {
 
         composeRule.onNodeWithTag("add_income").performClick()
         composeRule.onNodeWithTag("description_input").assertDoesNotExist()
+        composeRule.onNodeWithTag("note_input").assertDoesNotExist()
+        composeRule.onNodeWithTag("select_date").assertDoesNotExist()
         composeRule.onNodeWithTag("amount_input").performTextInput("125.50")
         composeRule.onNodeWithTag("save_transaction").performClick()
 
@@ -128,10 +131,11 @@ class MainActivityTest {
         composeRule.onNodeWithTag("expense_item_$itemId").performClick()
         composeRule.onNodeWithTag("quantity_kg_input").assertIsDisplayed()
         composeRule.onNodeWithTag("quantity_kg_input").performTextInput("1.5")
-        composeRule.onNodeWithTag("quantity_kg_input").assertTextEquals("")
-        composeRule.onNodeWithTag("quantity_kg_input").performTextInput("10")
         composeRule.onNodeWithTag("amount_input").performTextInput("250")
+        composeRule.onNodeWithTag("save_transaction").assertIsNotEnabled()
+        composeRule.onNodeWithTag("quantity_kg_input").performTextInput("10")
         composeRule.onNodeWithText("ราคาเฉลี่ย 25.00 บาท/กก.").assertIsDisplayed()
+        composeRule.onNodeWithTag("save_transaction").assertIsEnabled()
         composeRule.onNodeWithTag("save_transaction").performClick()
 
         composeRule.waitUntil(timeoutMillis = 5_000) {

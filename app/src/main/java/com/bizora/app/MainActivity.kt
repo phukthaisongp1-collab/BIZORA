@@ -311,7 +311,9 @@ private fun BizoraApp(repository: TransactionRepository, database: com.bizora.ap
                                         quantityKg
                                     )
                                     if (selectedType == TransactionType.EXPENSE && expenseItemId != null) {
-                                        expenseItemDao.recordUse(expenseItemId, System.currentTimeMillis())
+                                        runCatching {
+                                            expenseItemDao.recordUse(expenseItemId, System.currentTimeMillis())
+                                        }
                                     }
                                     statusMessage = when (selectedType) {
                                         TransactionType.INCOME -> "บันทึกรายรับเรียบร้อยแล้ว"
@@ -927,14 +929,24 @@ private fun TransactionFormScreen(
     var manageItemMode by remember { mutableStateOf(ExpenseItemEntity.MODE_AMOUNT_ONLY) }
     var mergeTargetId by remember { mutableStateOf<Long?>(null) }
     var manageError by remember { mutableStateOf<String?>(null) }
+    var newItemError by remember { mutableStateOf<String?>(null) }
 
     suspend fun createItem(name: String, mode: String) {
-        val id = onCreateExpenseItem(name, mode)
-        if (id > 0L) {
-            selectedExpenseItemId = id
-            description = name.trim()
-            newItemName = ""
-            showNewItemDialog = false
+        try {
+            val id = onCreateExpenseItem(name, mode)
+            if (id > 0L) {
+                selectedExpenseItemId = id
+                description = name.trim()
+                newItemName = ""
+                newItemError = null
+                showNewItemDialog = false
+            } else {
+                newItemError = "ไม่สามารถเพิ่มรายการได้ กรุณาลองอีกครั้ง"
+                showNewItemDialog = true
+            }
+        } catch (_: Exception) {
+            newItemError = "ชื่อรายการนี้มีอยู่แล้วหรือบันทึกไม่สำเร็จ กรุณาตรวจสอบอีกครั้ง"
+            showNewItemDialog = true
         }
     }
 
@@ -1014,7 +1026,7 @@ private fun TransactionFormScreen(
                             TextButton(onClick = { showAllExpenseItems = !showAllExpenseItems }) {
                                 Text(if (showAllExpenseItems) "แสดงรายการใช้บ่อย" else "ดูรายการทั้งหมด")
                             }
-                            TextButton(onClick = { newItemName = description; showNewItemDialog = true }) { Text("＋ เพิ่มรายการใหม่") }
+                            TextButton(onClick = { newItemName = description; newItemError = null; showNewItemDialog = true }) { Text("＋ เพิ่มรายการใหม่") }
                         }
                         if (selectedExpenseItem != null && isQuantityMode) {
                             androidx.compose.material3.OutlinedTextField(
@@ -1207,7 +1219,8 @@ private fun TransactionFormScreen(
             title = { Text("เพิ่มรายการรายจ่าย") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    androidx.compose.material3.OutlinedTextField(value = newItemName, onValueChange = { newItemName = it }, label = { Text("ชื่อรายการ") }, singleLine = true, modifier = Modifier.testTag("new_expense_item_name"))
+                    androidx.compose.material3.OutlinedTextField(value = newItemName, onValueChange = { newItemName = it; newItemError = null }, label = { Text("ชื่อรายการ") }, singleLine = true, modifier = Modifier.testTag("new_expense_item_name"))
+                    if (newItemError != null) Text(newItemError!!, color = MaterialTheme.colorScheme.error)
                     Text("เลือกรูปแบบการบันทึก")
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         androidx.compose.material3.RadioButton(selected = newItemMode == ExpenseItemEntity.MODE_QUANTITY_KG, onClick = { newItemMode = ExpenseItemEntity.MODE_QUANTITY_KG }, modifier = Modifier.testTag("new_expense_mode_quantity"))
