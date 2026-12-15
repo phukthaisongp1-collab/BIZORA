@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +24,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,6 +44,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Shapes
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -72,14 +81,54 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = true
+            isAppearanceLightNavigationBars = true
+        }
         setContent {
-            MaterialTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
+            BizoraTheme {
+                Surface(
+                    modifier = Modifier.fillMaxSize().safeDrawingPadding(),
+                    color = BizoraBackground
+                ) {
                     BizoraApp(repository = transactionRepository)
                 }
             }
         }
     }
+}
+
+private val BizoraPrimary = Color(0xFF176B55)
+private val BizoraBackground = Color(0xFFF5F7F6)
+private val BizoraSurface = Color(0xFFFFFFFF)
+private val BizoraIncome = Color(0xFF16845B)
+private val BizoraExpense = Color(0xFFD65353)
+
+@Composable
+private fun BizoraTheme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = lightColorScheme(
+            primary = BizoraPrimary,
+            onPrimary = Color.White,
+            secondary = Color(0xFF4D7182),
+            background = BizoraBackground,
+            onBackground = Color(0xFF17231E),
+            surface = BizoraSurface,
+            onSurface = Color(0xFF17231E),
+            surfaceVariant = Color(0xFFEDF2EF),
+            onSurfaceVariant = Color(0xFF5D6B64),
+            error = BizoraExpense
+        ),
+        shapes = Shapes(
+            extraSmall = RoundedCornerShape(8.dp),
+            small = RoundedCornerShape(12.dp),
+            medium = RoundedCornerShape(18.dp),
+            large = RoundedCornerShape(24.dp),
+            extraLarge = RoundedCornerShape(28.dp)
+        ),
+        content = content
+    )
 }
 
 private enum class AppScreen {
@@ -354,10 +403,11 @@ private fun HomeScreen(
     onSummary: () -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("BIZORA", style = MaterialTheme.typography.headlineLarge)
+        Text("BIZORA", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Text("ภาพรวมธุรกิจ", style = MaterialTheme.typography.headlineMedium)
         Text("ภาพรวมวันนี้ · ${formatDate(today.toEpochDay())}", style = MaterialTheme.typography.titleMedium)
         when {
             isLoading -> Text("กำลังโหลดข้อมูล...")
@@ -412,7 +462,12 @@ private fun HomeScreen(
 
 @Composable
 private fun SummaryTotalsCard(totals: TransactionTotals) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = BizoraSurface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        shape = RoundedCornerShape(20.dp)
+    ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -605,7 +660,7 @@ private fun HistoryScreen(
     onSelect: (Long) -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("ประวัติรายการ", style = MaterialTheme.typography.headlineMedium)
