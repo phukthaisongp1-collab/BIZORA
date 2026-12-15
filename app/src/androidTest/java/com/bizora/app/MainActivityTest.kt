@@ -32,6 +32,9 @@ class MainActivityTest {
     private val dao
         get() = (composeRule.activity.application as BizoraApplication).database.transactionDao()
 
+    private val expenseItemDao
+        get() = (composeRule.activity.application as BizoraApplication).database.expenseItemDao()
+
     @Test
     fun appDisplaysIncomeExpenseAndHistoryActions() {
         composeRule.onNodeWithText("BIZORA").assertIsDisplayed()
@@ -69,8 +72,11 @@ class MainActivityTest {
         composeRule.onNodeWithText("＋ เพิ่มรายการใหม่").performClick()
         composeRule.onNodeWithTag("new_expense_item_name").performTextInput("UI expense test")
         composeRule.onNodeWithTag("new_expense_item_save").performClick()
-        composeRule.waitForIdle()
-        composeRule.onNodeWithText("UI expense test").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            runBlocking { expenseItemDao.observeAll().first().any { it.name == "UI expense test" } }
+        }
+        val expenseItemId = runBlocking { expenseItemDao.observeAll().first().first { it.name == "UI expense test" }.id }
+        composeRule.onNodeWithTag("expense_item_$expenseItemId").performClick()
         composeRule.onNodeWithTag("amount_input").performTextInput("45")
         composeRule.onNodeWithTag("save_transaction").performClick()
 

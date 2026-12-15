@@ -991,7 +991,7 @@ private fun TransactionFormScreen(
                                         selectedExpenseItemId = item.id
                                         description = item.name
                                         quantityInput = ""
-                                    }.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    }.padding(horizontal = 12.dp, vertical = 10.dp).testTag("expense_item_${item.id}"),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                                 ) {
@@ -1021,7 +1021,7 @@ private fun TransactionFormScreen(
                         if (selectedExpenseItem != null && isQuantityMode) {
                             androidx.compose.material3.OutlinedTextField(
                                 value = quantityInput,
-                                onValueChange = { value -> if (value.all { it.isDigit() }) quantityInput = value },
+                                onValueChange = { value -> if (value.all { it in '0'..'9' }) quantityInput = value },
                                 label = { Text("จำนวน (กิโลกรัม)") },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 singleLine = true,
