@@ -365,6 +365,7 @@ private fun BizoraApp(repository: TransactionRepository, database: com.bizora.ap
                     title = "แก้ไขรายการ",
                     type = record.type,
                     initialRecord = record,
+                    expenseItems = expenseItems,
                     isSaving = isSaving || isDeleting,
                     errorMessage = actionError,
                     saveLabel = "บันทึกการแก้ไข",
@@ -1041,6 +1042,13 @@ private fun TransactionFormScreen(
                             enabled = !isSaving,
                             modifier = Modifier.fillMaxWidth().testTag("amount_input")
                         )
+                        androidx.compose.material3.OutlinedTextField(
+                            value = note,
+                            onValueChange = { note = it },
+                            label = { Text("หมายเหตุ (ไม่บังคับ)") },
+                            enabled = !isSaving,
+                            modifier = Modifier.fillMaxWidth().testTag("note_input")
+                        )
                         if (selectedExpenseItemId == null) Text("กรุณาเลือกรายการเดิมหรือเพิ่มรายการใหม่", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     } else {
                         Text("รายละเอียดรายการ", style = MaterialTheme.typography.titleMedium)
@@ -1052,6 +1060,17 @@ private fun TransactionFormScreen(
                             enabled = !isSaving,
                             modifier = Modifier.fillMaxWidth().testTag("description_input")
                         )
+                        if (initialRecord != null && type == TransactionType.EXPENSE && initialRecord.quantityKg != null) {
+                            androidx.compose.material3.OutlinedTextField(
+                                value = quantityInput,
+                                onValueChange = { value -> if (value.all { it in '0'..'9' }) quantityInput = value },
+                                label = { Text("จำนวน (กิโลกรัม)") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                enabled = !isSaving,
+                                modifier = Modifier.fillMaxWidth().testTag("quantity_kg_input")
+                            )
+                        }
                         androidx.compose.material3.OutlinedTextField(
                             value = amount,
                             onValueChange = { amount = it },
@@ -1090,17 +1109,21 @@ private fun TransactionFormScreen(
             onClick = {
                 keyboardController?.hide()
                 val selectedDescription = if (isNewIncome) "รายรับ" else description
-                val finalQuantity = if (isQuantityMode) quantityInput.toLongOrNull() else if (initialRecord != null) initialRecord.quantityKg else null
+                val finalQuantity = when {
+                    isNewExpense && isQuantityMode -> quantityInput.toLongOrNull()
+                    initialRecord?.quantityKg != null -> quantityInput.toLongOrNull()
+                    else -> null
+                }
                 onSave(
                     amount,
                     if (isNewIncome) BusinessDateProvider.today().toEpochDay() else selectedDate.toEpochDay(),
                     selectedDescription,
-                    if (isNewIncome || isNewExpense) "" else note,
+                    if (isNewIncome) "" else note,
                     if (isNewExpense) selectedExpenseItemId else initialRecord?.expenseItemId,
                     finalQuantity
                 )
             },
-            enabled = !isSaving && (!isNewExpense || (selectedExpenseItemId != null && (!isQuantityMode || quantityInput.toLongOrNull()?.let { it > 0L } == true))),
+            enabled = !isSaving && (!isNewExpense || (selectedExpenseItemId != null && (!isQuantityMode || quantityInput.toLongOrNull()?.let { it > 0L } == true))) && (initialRecord?.quantityKg == null || quantityInput.toLongOrNull()?.let { it > 0L } == true),
             modifier = Modifier.fillMaxWidth().height(54.dp).testTag("save_transaction"),
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(containerColor = transactionColor(type))
