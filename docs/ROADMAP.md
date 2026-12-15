@@ -325,3 +325,16 @@ These are not part of the current MVP and must not be implemented without a sepa
 - GitHub Actions run #37 (`49655794522`), tested exact commit above: **SUCCESS**. Debug Build, JVM Unit Tests, KVM setup, Android Emulator instrumentation, and evidence artifact upload all completed successfully.
 - Run URL: https://github.com/phukthaisongp1-collab/BIZORA/actions/runs/49655794522
 - Physical-device visual confirmation that the section is absent remains pending.
+
+
+## Post-MVP — Android System Back Navigation (2026-12-16)
+
+**Status: IMPLEMENTED AND VERIFIED BY CI; physical-device interaction review remains pending.**
+
+- Added Android system Back handling between app screens: ENTRY, HISTORY, and SUMMARY return to Dashboard; EDIT returns to HISTORY. Dashboard leaves the system Back action unhandled so Android exits the app normally.
+- Navigation is suppressed while a save or delete operation is in progress. Existing screen buttons and transaction behavior remain unchanged.
+- Commit: `6e2234c424733753b6e14a71da3c93492bef55ae`.
+- GitHub Actions run #38 (`49658878109`), tested the exact commit: **SUCCESS**. Project validation, Debug Build, JVM Unit Tests, KVM setup, Android Emulator instrumentation, and evidence artifact upload all completed successfully.
+- Run URL: https://github.com/phukthaisongp1-collab/BIZORA/actions/runs/49658878109
+- Physical-device confirmation of Back behavior, including dialog/date-picker dismissal, remains pending.
+
