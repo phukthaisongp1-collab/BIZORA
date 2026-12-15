@@ -523,102 +523,82 @@ private fun SummaryScreen(
     onBack: () -> Unit
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
-    val range = remember(period, selectedDate) {
-        SummaryPeriodFactory.range(period, selectedDate)
-    }
-    val totalsResult = remember(records, range) {
-        runCatching { TransactionSummaryCalculator.calculate(records, range) }
-    }
-    val bucketsResult = remember(records, period, selectedDate) {
-        runCatching { TransactionSummaryCalculator.buckets(records, period, selectedDate) }
-    }
-
+    val range = remember(period, selectedDate) { SummaryPeriodFactory.range(period, selectedDate) }
+    val totalsResult = remember(records, range) { runCatching { TransactionSummaryCalculator.calculate(records, range) } }
+    val bucketsResult = remember(records, period, selectedDate) { runCatching { TransactionSummaryCalculator.buckets(records, period, selectedDate) } }
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("สรุปรายรับ–รายจ่าย", style = MaterialTheme.typography.headlineMedium)
-        TextButton(onClick = onBack, modifier = Modifier.testTag("summary_back")) {
-            Text("กลับหน้าหลัก")
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            TextButton(onClick = onBack, modifier = Modifier.testTag("summary_back")) { Text("‹ กลับหน้าหลัก") }
+            Text("สรุปรายรับ–รายจ่าย", style = MaterialTheme.typography.headlineMedium)
+            Text("ตรวจสอบภาพรวมตามช่วงเวลาที่เลือก", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        SummaryPeriod.entries.toList().chunked(3).forEach { rowOptions ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                rowOptions.forEach { option ->
-                    TextButton(
-                        onClick = { onPeriodChange(option) },
-                        modifier = Modifier.weight(1f).testTag("period_${option.name}")
-                    ) {
-                        Text(if (period == option) "• ${option.displayName}" else option.displayName)
+        Card(colors = CardDefaults.cardColors(containerColor = BizoraSurface), shape = RoundedCornerShape(18.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SummaryPeriod.entries.toList().chunked(3).forEach { rowOptions ->
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        rowOptions.forEach { option ->
+                            if (period == option) {
+                                Button(onClick = { onPeriodChange(option) }, modifier = Modifier.weight(1f).height(44.dp).testTag("period_${option.name}"), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)) {
+                                    Text(option.displayName, style = MaterialTheme.typography.labelMedium)
+                                }
+                            } else {
+                                OutlinedButton(onClick = { onPeriodChange(option) }, modifier = Modifier.weight(1f).height(44.dp).testTag("period_${option.name}"), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)) {
+                                    Text(option.displayName, style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
+                        }
                     }
                 }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    TextButton(onClick = { onDateChange(shiftDate(selectedDate, period, -1)) }, modifier = Modifier.testTag("summary_previous")) { Text("‹ ก่อนหน้า") }
+                    TextButton(onClick = { showDatePicker = true }, modifier = Modifier.testTag("summary_select_date")) { Text("${formatDate(selectedDate.toEpochDay())} ▾") }
+                    TextButton(onClick = { onDateChange(shiftDate(selectedDate, period, 1)) }, modifier = Modifier.testTag("summary_next")) { Text("ถัดไป ›") }
+                }
+                Text("${period.displayName}: ${formatDate(range.startInclusive)} – ${formatDate(range.endExclusive - 1)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            TextButton(
-                onClick = { onDateChange(shiftDate(selectedDate, period, -1)) },
-                modifier = Modifier.testTag("summary_previous")
-            ) { Text("ก่อนหน้า") }
-            TextButton(
-                onClick = { showDatePicker = true },
-                modifier = Modifier.testTag("summary_select_date")
-            ) { Text("${formatDate(selectedDate.toEpochDay())} ▾") }
-            TextButton(
-                onClick = { onDateChange(shiftDate(selectedDate, period, 1)) },
-                modifier = Modifier.testTag("summary_next")
-            ) { Text("ถัดไป") }
-        }
-        Text(
-            "${period.displayName}: ${formatDate(range.startInclusive)} – ${formatDate(range.endExclusive - 1)}",
-            style = MaterialTheme.typography.bodyMedium
-        )
         when {
-            isLoading -> Text("กำลังโหลดข้อมูล...")
+            isLoading -> Card(colors = CardDefaults.cardColors(containerColor = BizoraSurface)) { Text("กำลังโหลดข้อมูล...", modifier = Modifier.padding(20.dp)) }
             errorMessage != null -> Text(errorMessage, color = MaterialTheme.colorScheme.error)
-            totalsResult.isFailure || bucketsResult.isFailure -> Text(
-                "ยอดรวมเกินขอบเขตที่ระบบรองรับ กรุณาตรวจสอบรายการ",
-                color = MaterialTheme.colorScheme.error
-            )
+            totalsResult.isFailure || bucketsResult.isFailure -> Text("ยอดรวมเกินขอบเขตที่ระบบรองรับ กรุณาตรวจสอบรายการ", color = MaterialTheme.colorScheme.error)
             else -> {
                 SummaryTotalsCard(totalsResult.getOrThrow())
-                Text("กราฟรายรับและรายจ่าย", style = MaterialTheme.typography.titleLarge)
-                val buckets = bucketsResult.getOrThrow()
-                if (buckets.all { it.totals == TransactionTotals.ZERO }) {
-                    Text("ยังไม่มีข้อมูลในช่วงเวลานี้", modifier = Modifier.testTag("summary_empty"))
-                } else {
-                    val maxAmount = buckets.maxOf { maxOf(it.totals.incomeSatang, it.totals.expenseSatang) }
-                        .coerceAtLeast(1L)
-                    buckets.forEach { bucket ->
-                        SummaryChartRow(bucket, maxAmount)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("กราฟรายรับและรายจ่าย", style = MaterialTheme.typography.titleLarge)
+                    val buckets = bucketsResult.getOrThrow()
+                    Card(colors = CardDefaults.cardColors(containerColor = BizoraSurface), shape = RoundedCornerShape(18.dp)) {
+                        if (buckets.all { it.totals == TransactionTotals.ZERO }) {
+                            Text("ยังไม่มีข้อมูลในช่วงเวลานี้", modifier = Modifier.padding(20.dp).testTag("summary_empty"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else {
+                            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                    Text("● รายรับ", color = BizoraIncome, style = MaterialTheme.typography.labelMedium)
+                                    Text("● รายจ่าย", color = BizoraExpense, style = MaterialTheme.typography.labelMedium)
+                                }
+                                val maxAmount = buckets.maxOf { maxOf(it.totals.incomeSatang, it.totals.expenseSatang) }.coerceAtLeast(1L)
+                                buckets.forEach { bucket -> SummaryChartRow(bucket, maxAmount) }
+                            }
+                        }
                     }
                 }
             }
         }
     }
-
     if (showDatePicker) {
         val initialMillis = selectedDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        datePickerState.selectedDateMillis?.let { millis ->
-                            onDateChange(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate())
-                        }
-                        showDatePicker = false
-                    }
-                ) { Text("ยืนยัน") }
+                TextButton(onClick = {
+                    datePickerState.selectedDateMillis?.let { millis -> onDateChange(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()) }
+                    showDatePicker = false
+                }) { Text("ยืนยัน") }
             },
-            dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("ยกเลิก") }
-            }
+            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("ยกเลิก") } }
         ) { DatePicker(state = datePickerState) }
     }
 }
@@ -678,45 +658,38 @@ private fun HistoryScreen(
     onBack: () -> Unit,
     onSelect: (Long) -> Unit
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text("ประวัติรายการ", style = MaterialTheme.typography.headlineMedium)
-        TextButton(onClick = onBack, modifier = Modifier.testTag("history_back")) {
-            Text("กลับหน้าหลัก")
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            TextButton(onClick = onBack, modifier = Modifier.testTag("history_back")) { Text("‹ กลับหน้าหลัก") }
+            Text("ประวัติรายการ", style = MaterialTheme.typography.headlineMedium)
+            Text("รายการรับเข้าและจ่ายออกทั้งหมด", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (statusMessage != null) Text(statusMessage, color = MaterialTheme.colorScheme.primary)
-        if (errorMessage != null) {
-            Text(errorMessage, color = MaterialTheme.colorScheme.error)
-        } else if (isLoading) {
-            Text("กำลังโหลดรายการ...")
-        } else if (records.isEmpty()) {
-            Text("ยังไม่มีรายการบันทึก", modifier = Modifier.testTag("history_empty"))
-            Text("เริ่มต้นด้วยการบันทึกรายรับหรือรายจ่าย")
-        } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (statusMessage != null) {
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F4ED))) {
+                Text(statusMessage, modifier = Modifier.padding(12.dp), color = BizoraPrimary)
+            }
+        }
+        when {
+            errorMessage != null -> Text(errorMessage, color = MaterialTheme.colorScheme.error)
+            isLoading -> Text("กำลังโหลดรายการ...")
+            records.isEmpty() -> Card(colors = CardDefaults.cardColors(containerColor = BizoraSurface), shape = RoundedCornerShape(18.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("ยังไม่มีรายการบันทึก", style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("history_empty"))
+                    Text("รายการที่คุณบันทึกจะแสดงในหน้านี้", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(records, key = { it.id }) { record ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth()
-                            .clickable { onSelect(record.id) }
-                            .testTag("history_item_${record.id}")
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                            Row(modifier = Modifier.fillMaxWidth()) {
-                                Text(
-                                    if (record.type == TransactionType.INCOME) "รายรับ" else "รายจ่าย",
-                                    color = if (record.type == TransactionType.INCOME) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.error
-                                    }
-                                )
-                                Spacer(modifier = Modifier.weight(1f))
-                                Text("${formatAmount(record.amountSatang)} บาท")
+                    Card(modifier = Modifier.fillMaxWidth().clickable { onSelect(record.id) }.testTag("history_item_${record.id}"), colors = CardDefaults.cardColors(containerColor = BizoraSurface), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp), shape = RoundedCornerShape(16.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Box(modifier = Modifier.height(42.dp).background(if (record.type == TransactionType.INCOME) Color(0xFFE7F4ED) else Color(0xFFFCECEC), RoundedCornerShape(13.dp)).padding(horizontal = 13.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                Text(if (record.type == TransactionType.INCOME) "+" else "−", color = if (record.type == TransactionType.INCOME) BizoraIncome else BizoraExpense, style = MaterialTheme.typography.titleLarge)
                             }
-                            Text(record.description, style = MaterialTheme.typography.titleMedium)
-                            Text(formatDate(record.transactionDate))
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(record.description, style = MaterialTheme.typography.titleMedium)
+                                Text("${if (record.type == TransactionType.INCOME) "รายรับ" else "รายจ่าย"} · ${formatDate(record.transactionDate)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text((if (record.type == TransactionType.INCOME) "+" else "−") + formatAmount(record.amountSatang), color = if (record.type == TransactionType.INCOME) BizoraIncome else BizoraExpense, style = MaterialTheme.typography.titleSmall)
                         }
                     }
                 }
