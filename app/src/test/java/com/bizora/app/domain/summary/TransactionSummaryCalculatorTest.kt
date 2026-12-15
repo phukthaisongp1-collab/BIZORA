@@ -141,8 +141,8 @@ class TransactionSummaryCalculatorTest {
         )
 
         assertEquals(overall.incomeSatang, buckets.sumOf { it.totals.incomeSatang })
-        assertEquals(overall.expenseSatang, buckets.sumOf { it.totals.totalExpenseSatang })
-        assertEquals(overall.netSatang, buckets.sumOf { it.totals.netProfitSatang })
+        assertEquals(overall.totalExpenseSatang, buckets.sumOf { it.totals.totalExpenseSatang })
+        assertEquals(overall.netProfitSatang, buckets.sumOf { it.totals.netProfitSatang })
     }
 
     @Test

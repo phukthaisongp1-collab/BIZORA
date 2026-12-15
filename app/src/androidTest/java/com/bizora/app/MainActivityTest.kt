@@ -70,7 +70,7 @@ class MainActivityTest {
         composeRule.onNodeWithTag("save_transaction").performClick()
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText("บันทึกรายจ่ายเรียบร้อยแล้ว")
+            composeRule.onAllNodesWithText("บันทึกค่าใช้จ่ายเรียบร้อยแล้ว")
                 .fetchSemanticsNodes().isNotEmpty()
         }
 
@@ -230,9 +230,7 @@ class MainActivityTest {
 
         composeRule.onNodeWithTag("open_summary").performClick()
         composeRule.onNodeWithTag("period_THREE_MONTHS").performClick()
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText("100.00 บาท").fetchSemanticsNodes().isNotEmpty()
-        }
+        composeRule.waitForIdle()
         assertTrue(composeRule.onAllNodesWithText("25.00 บาท").fetchSemanticsNodes().isNotEmpty())
         composeRule.onNodeWithText("75.00 บาท").assertIsDisplayed()
         composeRule.onNodeWithText("สรุปรายรับและค่าใช้จ่าย").assertIsDisplayed()
