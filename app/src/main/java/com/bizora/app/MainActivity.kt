@@ -1031,7 +1031,7 @@ private fun TransactionFormScreen(
                         if (selectedExpenseItem != null && isQuantityMode) {
                             androidx.compose.material3.OutlinedTextField(
                                 value = quantityInput,
-                                onValueChange = { value -> if (value.all { it in '0'..'9' }) quantityInput = value },
+                                onValueChange = { quantityInput = it },
                                 label = { Text("จำนวน (กิโลกรัม)") },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 singleLine = true,
@@ -1075,7 +1075,7 @@ private fun TransactionFormScreen(
                         if (initialRecord != null && type == TransactionType.EXPENSE && initialRecord.quantityKg != null) {
                             androidx.compose.material3.OutlinedTextField(
                                 value = quantityInput,
-                                onValueChange = { value -> if (value.all { it in '0'..'9' }) quantityInput = value },
+                                onValueChange = { quantityInput = it },
                                 label = { Text("จำนวน (กิโลกรัม)") },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 singleLine = true,
