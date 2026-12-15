@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -722,57 +723,73 @@ private fun TransactionFormScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
 
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier = Modifier.fillMaxSize().imePadding().padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = onBack, enabled = !isSaving) { Text("‹ กลับ") }
-            Text(title, style = MaterialTheme.typography.headlineMedium)
-            Text(if (type == TransactionType.INCOME) "เพิ่มเงินที่ได้รับ" else "บันทึกเงินที่จ่ายออก", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Card(colors = CardDefaults.cardColors(containerColor = BizoraSurface), shape = RoundedCornerShape(18.dp)) {
-            Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text("รายละเอียดรายการ", style = MaterialTheme.typography.titleMedium)
-                androidx.compose.material3.OutlinedTextField(
-                    value = amount,
-                    onValueChange = { amount = it },
-                    label = { Text("จำนวนเงิน (บาท)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    enabled = !isSaving,
-                    modifier = Modifier.fillMaxWidth().testTag("amount_input")
-                )
-                androidx.compose.material3.OutlinedTextField(
-                    value = description,
-                    onValueChange = { description = it },
-                    label = { Text("รายละเอียดรายการ") },
-                    singleLine = true,
-                    enabled = !isSaving,
-                    modifier = Modifier.fillMaxWidth().testTag("description_input")
-                )
-                androidx.compose.material3.OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = it },
-                    label = { Text("หมายเหตุ (ไม่บังคับ)") },
-                    enabled = !isSaving,
-                    modifier = Modifier.fillMaxWidth().testTag("note_input")
-                )
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = onBack, enabled = !isSaving) { Text("‹ กลับ") }
+                Text(title, style = MaterialTheme.typography.headlineMedium)
+                Text(if (type == TransactionType.INCOME) "เพิ่มเงินที่ได้รับ" else "บันทึกเงินที่จ่ายออก", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        }
-        Card(colors = CardDefaults.cardColors(containerColor = BizoraSurface), shape = RoundedCornerShape(18.dp)) {
-            Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("วันที่ทำรายการ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(formatDate(selectedDate.toEpochDay()), style = MaterialTheme.typography.titleMedium)
-                OutlinedButton(onClick = { showDatePicker = true }, enabled = !isSaving, modifier = Modifier.fillMaxWidth().testTag("select_date")) {
-                    Text("เลือกวันที่")
+            Card(colors = CardDefaults.cardColors(containerColor = BizoraSurface), shape = RoundedCornerShape(18.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text("รายละเอียดรายการ", style = MaterialTheme.typography.titleMedium)
+                    androidx.compose.material3.OutlinedTextField(
+                        value = amount,
+                        onValueChange = { amount = it },
+                        label = { Text("จำนวนเงิน (บาท)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        enabled = !isSaving,
+                        modifier = Modifier.fillMaxWidth().testTag("amount_input")
+                    )
+                    androidx.compose.material3.OutlinedTextField(
+                        value = description,
+                        onValueChange = { description = it },
+                        label = { Text("รายละเอียดรายการ") },
+                        singleLine = true,
+                        enabled = !isSaving,
+                        modifier = Modifier.fillMaxWidth().testTag("description_input")
+                    )
+                    androidx.compose.material3.OutlinedTextField(
+                        value = note,
+                        onValueChange = { note = it },
+                        label = { Text("หมายเหตุ (ไม่บังคับ)") },
+                        enabled = !isSaving,
+                        modifier = Modifier.fillMaxWidth().testTag("note_input")
+                    )
+                }
+            }
+            Card(colors = CardDefaults.cardColors(containerColor = BizoraSurface), shape = RoundedCornerShape(18.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("วันที่ทำรายการ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(formatDate(selectedDate.toEpochDay()), style = MaterialTheme.typography.titleMedium)
+                    OutlinedButton(onClick = { showDatePicker = true }, enabled = !isSaving, modifier = Modifier.fillMaxWidth().testTag("select_date")) {
+                        Text("เลือกวันที่")
+                    }
                 }
             }
         }
+
         if (errorMessage != null) {
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEEEE))) {
-                Text(errorMessage, modifier = Modifier.padding(14.dp), color = MaterialTheme.colorScheme.error)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEEEE)),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(
+                    errorMessage,
+                    modifier = Modifier.padding(12.dp),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium
+                )
             }
         }
+
         Button(
             onClick = {
                 keyboardController?.hide()
@@ -783,8 +800,13 @@ private fun TransactionFormScreen(
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(containerColor = if (type == TransactionType.INCOME) BizoraIncome else BizoraExpense)
         ) { Text(if (isSaving) "กำลังบันทึก..." else saveLabel, style = MaterialTheme.typography.titleMedium) }
+
         if (onDelete != null) {
-            OutlinedButton(onClick = onDelete, enabled = !isSaving, modifier = Modifier.fillMaxWidth().height(50.dp).testTag("delete_transaction")) {
+            OutlinedButton(
+                onClick = onDelete,
+                enabled = !isSaving,
+                modifier = Modifier.fillMaxWidth().height(50.dp).testTag("delete_transaction")
+            ) {
                 Text("ลบรายการ", color = MaterialTheme.colorScheme.error)
             }
         }
