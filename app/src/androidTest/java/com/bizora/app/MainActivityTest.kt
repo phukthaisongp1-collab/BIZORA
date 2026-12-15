@@ -4,7 +4,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -77,9 +76,7 @@ class MainActivityTest {
             runBlocking { expenseItemDao.observeAll().first().any { it.name == "UI expense test" } }
         }
         val expenseItemId = runBlocking { expenseItemDao.observeAll().first().first { it.name == "UI expense test" }.id }
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag("expense_item_$expenseItemId").fetchSemanticsNodes().isNotEmpty()
-        }
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("expense_item_$expenseItemId").performClick()
         composeRule.onNodeWithTag("amount_input").performTextInput("45")
         composeRule.onNodeWithTag("save_transaction").performClick()
@@ -122,9 +119,7 @@ class MainActivityTest {
             runBlocking { expenseItemDao.observeAll().first().any { it.name == "Corn kg test" } }
         }
         val itemId = runBlocking { expenseItemDao.observeAll().first().first { it.name == "Corn kg test" }.id }
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag("expense_item_$itemId").fetchSemanticsNodes().isNotEmpty()
-        }
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("expense_item_$itemId").performClick()
         composeRule.onNodeWithTag("quantity_kg_input").assertIsDisplayed()
         composeRule.onNodeWithTag("quantity_kg_input").performTextInput("1.5")
