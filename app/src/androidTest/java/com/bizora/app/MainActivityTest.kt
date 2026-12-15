@@ -2,6 +2,7 @@ package com.bizora.app
 
 import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -104,6 +105,36 @@ class MainActivityTest {
             "กรุณากรอกจำนวนเงินที่มากกว่า 0 และมีทศนิยมไม่เกิน 2 ตำแหน่ง"
         ).assertIsDisplayed()
         assertEquals(initialCount, runBlocking { dao.count() })
+    }
+
+    @Test
+    fun quantityExpenseAcceptsWholeKilogramsAndCalculatesUnitPrice() {
+        composeRule.onNodeWithTag("add_expense").performClick()
+        composeRule.onNodeWithText("＋ เพิ่มรายการใหม่").performClick()
+        composeRule.onNodeWithTag("new_expense_item_name").performTextInput("Corn kg test")
+        composeRule.onNodeWithTag("new_expense_mode_quantity").performClick()
+        composeRule.onNodeWithTag("new_expense_item_save").performClick()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            runBlocking { expenseItemDao.observeAll().first().any { it.name == "Corn kg test" } }
+        }
+        val itemId = runBlocking { expenseItemDao.observeAll().first().first { it.name == "Corn kg test" }.id }
+        composeRule.onNodeWithTag("expense_item_$itemId").performClick()
+        composeRule.onNodeWithTag("quantity_kg_input").assertIsDisplayed()
+        composeRule.onNodeWithTag("quantity_kg_input").performTextInput("1.5")
+        composeRule.onNodeWithTag("quantity_kg_input").assertTextEquals("")
+        composeRule.onNodeWithTag("quantity_kg_input").performTextInput("10")
+        composeRule.onNodeWithTag("amount_input").performTextInput("250")
+        composeRule.onNodeWithText("ราคาเฉลี่ย 25.00 บาท/กก.").assertIsDisplayed()
+        composeRule.onNodeWithTag("save_transaction").performClick()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            runBlocking { dao.observeHistory().first().any { it.description == "Corn kg test" } }
+        }
+        val saved = runBlocking { dao.observeHistory().first().first { it.description == "Corn kg test" } }
+        assertEquals(10L, saved.quantityKg)
+        assertEquals(itemId, saved.expenseItemId)
+        assertEquals(25_000L, saved.amountSatang)
     }
 
     @Test

@@ -313,9 +313,6 @@ private fun BizoraApp(repository: TransactionRepository, database: com.bizora.ap
                                     if (selectedType == TransactionType.EXPENSE && expenseItemId != null) {
                                         expenseItemDao.recordUse(expenseItemId, System.currentTimeMillis())
                                     }
-                                    if (selectedType == TransactionType.EXPENSE && expenseItemId != null) {
-                                        expenseItemDao.recordUse(expenseItemId, System.currentTimeMillis())
-                                    }
                                     statusMessage = when (selectedType) {
                                         TransactionType.INCOME -> "บันทึกรายรับเรียบร้อยแล้ว"
                                         TransactionType.EXPENSE -> "บันทึกค่าใช้จ่ายเรียบร้อยแล้ว"
