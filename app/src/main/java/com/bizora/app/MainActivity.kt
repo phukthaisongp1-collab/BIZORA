@@ -2,6 +2,7 @@ package com.bizora.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
@@ -170,6 +171,18 @@ private fun BizoraApp(repository: TransactionRepository) {
     var selectedSummaryPeriod by remember { mutableStateOf(SummaryPeriod.MONTHLY) }
     var summaryAnchorDate by remember { mutableStateOf(BusinessDateProvider.today()) }
     val coroutineScope = rememberCoroutineScope()
+
+    BackHandler(enabled = screen != AppScreen.HOME) {
+        if (!isSaving && !isDeleting) {
+            when (screen) {
+                AppScreen.HOME -> Unit
+                AppScreen.ENTRY -> screen = AppScreen.HOME
+                AppScreen.HISTORY -> screen = AppScreen.HOME
+                AppScreen.EDIT -> screen = AppScreen.HISTORY
+                AppScreen.SUMMARY -> screen = AppScreen.HOME
+            }
+        }
+    }
     val today = BusinessDateProvider.today()
     val todayTotals = remember(history, today) {
         runCatching {
