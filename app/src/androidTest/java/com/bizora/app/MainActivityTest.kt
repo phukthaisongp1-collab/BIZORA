@@ -11,6 +11,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.bizora.app.data.local.TransactionType
 import com.bizora.app.data.repository.RoomTransactionRepository
+import com.bizora.app.domain.time.BusinessDateProvider
+import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -178,4 +180,58 @@ class MainActivityTest {
         composeRule.onNodeWithTag("open_history").performClick()
         composeRule.onNodeWithTag("history_empty").assertIsDisplayed()
     }
+    @Test
+    fun dashboardDisplaysTodayIncomeExpenseAndNetTotals() {
+        val today = BusinessDateProvider.today()
+        runBlocking {
+            val repository = RoomTransactionRepository(dao)
+            repository.save(TransactionType.INCOME, 12_345, today.toEpochDay(), "Dashboard income", null)
+            repository.save(TransactionType.EXPENSE, 2_000, today.toEpochDay(), "Dashboard expense", null)
+        }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("123.45 บาท").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("20.00 บาท").assertIsDisplayed()
+        composeRule.onNodeWithText("ยอดสุทธิจากรายการที่บันทึก").assertIsDisplayed()
+        composeRule.onNodeWithText("103.45 บาท").assertIsDisplayed()
+        composeRule.onNodeWithTag("open_summary").assertIsDisplayed()
+    }
+
+    @Test
+    fun threeMonthSummaryShowsMatchingTotalsAndChart() {
+        val today = BusinessDateProvider.today()
+        val firstMonthDate = today.withDayOfMonth(1).minusMonths(2)
+        runBlocking {
+            val repository = RoomTransactionRepository(dao)
+            repository.save(
+                TransactionType.INCOME, 10_000, firstMonthDate.toEpochDay(),
+                "Three month income", null
+            )
+            repository.save(
+                TransactionType.EXPENSE, 2_500, today.toEpochDay(),
+                "Three month expense", null
+            )
+        }
+
+        composeRule.onNodeWithTag("open_summary").performClick()
+        composeRule.onNodeWithTag("period_THREE_MONTHS").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("100.00 บาท").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("25.00 บาท").assertIsDisplayed()
+        composeRule.onNodeWithText("75.00 บาท").assertIsDisplayed()
+        composeRule.onNodeWithText("กราฟรายรับและรายจ่าย").assertIsDisplayed()
+    }
+
+    @Test
+    fun summaryDisplaysEmptyStateForPeriodWithoutTransactions() {
+        runBlocking {
+            dao.observeHistory().first().forEach { dao.delete(it) }
+        }
+
+        composeRule.onNodeWithTag("open_summary").performClick()
+        composeRule.onNodeWithTag("summary_empty").assertIsDisplayed()
+    }
+
 }
