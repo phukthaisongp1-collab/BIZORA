@@ -3,11 +3,15 @@ package com.bizora.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,7 +28,6 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,6 +47,12 @@ import com.bizora.app.data.local.TransactionEntity
 import com.bizora.app.data.local.TransactionType
 import com.bizora.app.data.repository.RoomTransactionRepository
 import com.bizora.app.data.repository.TransactionRepository
+import com.bizora.app.domain.summary.DateRange
+import com.bizora.app.domain.summary.SummaryBucket
+import com.bizora.app.domain.summary.SummaryPeriod
+import com.bizora.app.domain.summary.SummaryPeriodFactory
+import com.bizora.app.domain.summary.TransactionSummaryCalculator
+import com.bizora.app.domain.summary.TransactionTotals
 import com.bizora.app.domain.time.BusinessDateProvider
 import com.bizora.app.domain.validation.TransactionInputValidator
 import com.bizora.app.domain.validation.TransactionValidationResult
@@ -78,7 +87,8 @@ private enum class AppScreen {
     HOME,
     ENTRY,
     HISTORY,
-    EDIT
+    EDIT,
+    SUMMARY
 }
 
 @Composable
@@ -94,7 +104,18 @@ private fun BizoraApp(repository: TransactionRepository) {
     var isSaving by remember { mutableStateOf(false) }
     var isDeleting by remember { mutableStateOf(false) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
+    var selectedSummaryPeriod by remember { mutableStateOf(SummaryPeriod.MONTHLY) }
+    var summaryAnchorDate by remember { mutableStateOf(BusinessDateProvider.today()) }
     val coroutineScope = rememberCoroutineScope()
+    val today = BusinessDateProvider.today()
+    val todayTotals = remember(history, today) {
+        runCatching {
+            TransactionSummaryCalculator.calculate(
+                history,
+                SummaryPeriodFactory.range(SummaryPeriod.DAILY, today)
+            )
+        }
+    }
 
     LaunchedEffect(repository) {
         try {
@@ -105,12 +126,17 @@ private fun BizoraApp(repository: TransactionRepository) {
             }
         } catch (_: Exception) {
             historyLoading = false
-            historyError = "ไม่สามารถโหลดประวัติรายการได้ กรุณาลองอีกครั้ง"
+            historyError = "ไม่สามารถโหลดข้อมูลได้ กรุณาลองอีกครั้ง"
         }
     }
 
     when (screen) {
         AppScreen.HOME -> HomeScreen(
+            today = today,
+            todayTotals = todayTotals,
+            latestRecords = history.take(5),
+            isLoading = historyLoading,
+            errorMessage = historyError,
             statusMessage = statusMessage,
             onAddIncome = {
                 selectedType = TransactionType.INCOME
@@ -128,6 +154,11 @@ private fun BizoraApp(repository: TransactionRepository) {
                 statusMessage = null
                 actionError = null
                 screen = AppScreen.HISTORY
+            },
+            onSummary = {
+                summaryAnchorDate = BusinessDateProvider.today()
+                selectedSummaryPeriod = SummaryPeriod.MONTHLY
+                screen = AppScreen.SUMMARY
             }
         )
 
@@ -250,6 +281,17 @@ private fun BizoraApp(repository: TransactionRepository) {
                 )
             }
         }
+
+        AppScreen.SUMMARY -> SummaryScreen(
+            records = history,
+            isLoading = historyLoading,
+            errorMessage = historyError,
+            period = selectedSummaryPeriod,
+            selectedDate = summaryAnchorDate,
+            onPeriodChange = { selectedSummaryPeriod = it },
+            onDateChange = { summaryAnchorDate = it },
+            onBack = { screen = AppScreen.HOME }
+        )
     }
 
     if (showDeleteConfirmation && selectedRecord != null) {
@@ -301,36 +343,256 @@ private fun BizoraApp(repository: TransactionRepository) {
 
 @Composable
 private fun HomeScreen(
+    today: LocalDate,
+    todayTotals: Result<TransactionTotals>,
+    latestRecords: List<TransactionEntity>,
+    isLoading: Boolean,
+    errorMessage: String?,
     statusMessage: String?,
     onAddIncome: () -> Unit,
     onAddExpense: () -> Unit,
-    onHistory: () -> Unit
+    onHistory: () -> Unit,
+    onSummary: () -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.Center
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("BIZORA", style = MaterialTheme.typography.headlineLarge)
-        Spacer(modifier = Modifier.height(8.dp))
-        Text("ระบบบันทึกรายรับและรายจ่าย")
-        Spacer(modifier = Modifier.height(24.dp))
+        Text("ภาพรวมวันนี้ · ${formatDate(today.toEpochDay())}", style = MaterialTheme.typography.titleMedium)
+        when {
+            isLoading -> Text("กำลังโหลดข้อมูล...")
+            errorMessage != null -> Text(errorMessage, color = MaterialTheme.colorScheme.error)
+            todayTotals.isFailure -> Text(
+                "ยอดรวมเกินขอบเขตที่ระบบรองรับ กรุณาตรวจสอบรายการ",
+                color = MaterialTheme.colorScheme.error
+            )
+            else -> {
+                val totals = todayTotals.getOrThrow()
+                SummaryTotalsCard(totals)
+            }
+        }
         Button(onClick = onAddIncome, modifier = Modifier.fillMaxWidth().testTag("add_income")) {
             Text("บันทึกรายรับ")
         }
-        Spacer(modifier = Modifier.height(12.dp))
         Button(onClick = onAddExpense, modifier = Modifier.fillMaxWidth().testTag("add_expense")) {
             Text("บันทึกรายจ่าย")
         }
-        Spacer(modifier = Modifier.height(12.dp))
+        Button(onClick = onSummary, modifier = Modifier.fillMaxWidth().testTag("open_summary")) {
+            Text("สรุปรายงาน")
+        }
         Button(onClick = onHistory, modifier = Modifier.fillMaxWidth().testTag("open_history")) {
             Text("ประวัติรายการ")
         }
         if (statusMessage != null) {
-            Spacer(modifier = Modifier.height(16.dp))
             Text(statusMessage, color = MaterialTheme.colorScheme.primary)
+        }
+        Text("รายการล่าสุด", style = MaterialTheme.typography.titleLarge)
+        if (latestRecords.isEmpty()) {
+            Text("ยังไม่มีรายการบันทึก")
+        } else {
+            latestRecords.forEach { record ->
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(record.description, style = MaterialTheme.typography.bodyLarge)
+                        Text(formatDate(record.transactionDate), style = MaterialTheme.typography.bodySmall)
+                    }
+                    Text(
+                        "${if (record.type == TransactionType.INCOME) "+" else "-"}${formatAmount(record.amountSatang)} บาท",
+                        color = if (record.type == TransactionType.INCOME) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        }
+                    )
+                }
+            }
         }
     }
 }
+
+@Composable
+private fun SummaryTotalsCard(totals: TransactionTotals) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            TotalLine("รายรับ", totals.incomeSatang, MaterialTheme.colorScheme.primary)
+            TotalLine("รายจ่าย", totals.expenseSatang, MaterialTheme.colorScheme.error)
+            Text("ยอดสุทธิจากรายการที่บันทึก", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "${formatAmount(totals.netSatang)} บาท",
+                style = MaterialTheme.typography.headlineSmall
+            )
+        }
+    }
+}
+
+@Composable
+private fun TotalLine(label: String, amountSatang: Long, color: androidx.compose.ui.graphics.Color) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label)
+        Text("${formatAmount(amountSatang)} บาท", color = color)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SummaryScreen(
+    records: List<TransactionEntity>,
+    isLoading: Boolean,
+    errorMessage: String?,
+    period: SummaryPeriod,
+    selectedDate: LocalDate,
+    onPeriodChange: (SummaryPeriod) -> Unit,
+    onDateChange: (LocalDate) -> Unit,
+    onBack: () -> Unit
+) {
+    var showDatePicker by remember { mutableStateOf(false) }
+    val range = remember(period, selectedDate) {
+        SummaryPeriodFactory.range(period, selectedDate)
+    }
+    val totalsResult = remember(records, range) {
+        runCatching { TransactionSummaryCalculator.calculate(records, range) }
+    }
+    val bucketsResult = remember(records, period, selectedDate) {
+        runCatching { TransactionSummaryCalculator.buckets(records, period, selectedDate) }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("สรุปรายรับ–รายจ่าย", style = MaterialTheme.typography.headlineMedium)
+        TextButton(onClick = onBack, modifier = Modifier.testTag("summary_back")) {
+            Text("กลับหน้าหลัก")
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            SummaryPeriod.entries.forEach { option ->
+                TextButton(
+                    onClick = { onPeriodChange(option) },
+                    modifier = Modifier.testTag("period_${option.name}")
+                ) {
+                    Text(if (period == option) "• ${option.displayName}" else option.displayName)
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            TextButton(
+                onClick = { onDateChange(shiftDate(selectedDate, period, -1)) },
+                modifier = Modifier.testTag("summary_previous")
+            ) { Text("ก่อนหน้า") }
+            TextButton(
+                onClick = { showDatePicker = true },
+                modifier = Modifier.testTag("summary_select_date")
+            ) { Text("${formatDate(selectedDate.toEpochDay())} ▾") }
+            TextButton(
+                onClick = { onDateChange(shiftDate(selectedDate, period, 1)) },
+                modifier = Modifier.testTag("summary_next")
+            ) { Text("ถัดไป") }
+        }
+        Text(
+            "${period.displayName}: ${formatDate(range.startInclusive)} – ${formatDate(range.endExclusive - 1)}",
+            style = MaterialTheme.typography.bodyMedium
+        )
+        when {
+            isLoading -> Text("กำลังโหลดข้อมูล...")
+            errorMessage != null -> Text(errorMessage, color = MaterialTheme.colorScheme.error)
+            totalsResult.isFailure || bucketsResult.isFailure -> Text(
+                "ยอดรวมเกินขอบเขตที่ระบบรองรับ กรุณาตรวจสอบรายการ",
+                color = MaterialTheme.colorScheme.error
+            )
+            else -> {
+                SummaryTotalsCard(totalsResult.getOrThrow())
+                Text("กราฟรายรับและรายจ่าย", style = MaterialTheme.typography.titleLarge)
+                val buckets = bucketsResult.getOrThrow()
+                if (buckets.all { it.totals == TransactionTotals.ZERO }) {
+                    Text("ยังไม่มีข้อมูลในช่วงเวลานี้", modifier = Modifier.testTag("summary_empty"))
+                } else {
+                    val maxAmount = buckets.maxOf { maxOf(it.totals.incomeSatang, it.totals.expenseSatang) }
+                        .coerceAtLeast(1L)
+                    buckets.forEach { bucket ->
+                        SummaryChartRow(bucket, maxAmount)
+                    }
+                }
+            }
+        }
+    }
+
+    if (showDatePicker) {
+        val initialMillis = selectedDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { millis ->
+                            onDateChange(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate())
+                        }
+                        showDatePicker = false
+                    }
+                ) { Text("ยืนยัน") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) { Text("ยกเลิก") }
+            }
+        ) { DatePicker(state = datePickerState) }
+    }
+}
+
+@Composable
+private fun SummaryChartRow(bucket: SummaryBucket, maxAmount: Long) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(bucket.label, style = MaterialTheme.typography.titleSmall)
+        ChartBar("รายรับ", bucket.totals.incomeSatang, maxAmount, MaterialTheme.colorScheme.primary)
+        ChartBar("รายจ่าย", bucket.totals.expenseSatang, maxAmount, MaterialTheme.colorScheme.error)
+    }
+}
+
+@Composable
+private fun ChartBar(
+    label: String,
+    amountSatang: Long,
+    maxAmount: Long,
+    color: androidx.compose.ui.graphics.Color
+) {
+    val fraction = (amountSatang.toDouble() / maxAmount.toDouble()).toFloat().coerceIn(0f, 1f)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+        Box(
+            modifier = Modifier.weight(3f).height(12.dp)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            Box(
+                modifier = Modifier.fillMaxWidth(fraction).fillMaxHeight().background(color)
+            )
+        }
+        Text(formatAmount(amountSatang), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+private fun shiftDate(date: LocalDate, period: SummaryPeriod, direction: Long): LocalDate =
+    when (period) {
+        SummaryPeriod.DAILY -> date.plusDays(direction)
+        SummaryPeriod.WEEKLY -> date.plusWeeks(direction)
+        SummaryPeriod.MONTHLY -> date.plusMonths(direction)
+        SummaryPeriod.THREE_MONTHS -> date.plusMonths(direction * 3)
+        SummaryPeriod.YEARLY -> date.plusYears(direction)
+    }
 
 @Composable
 private fun HistoryScreen(
@@ -423,7 +685,7 @@ private fun TransactionFormScreen(
         if (initialRecord != null) {
             Text(if (type == TransactionType.INCOME) "ประเภทรายการ: รายรับ" else "ประเภทรายการ: รายจ่าย")
         }
-        OutlinedTextField(
+        androidx.compose.material3.OutlinedTextField(
             value = amount,
             onValueChange = { amount = it },
             label = { Text("จำนวนเงิน (บาท)") },
@@ -432,7 +694,7 @@ private fun TransactionFormScreen(
             enabled = !isSaving,
             modifier = Modifier.fillMaxWidth().testTag("amount_input")
         )
-        OutlinedTextField(
+        androidx.compose.material3.OutlinedTextField(
             value = description,
             onValueChange = { description = it },
             label = { Text("รายละเอียดรายการ") },
@@ -440,7 +702,7 @@ private fun TransactionFormScreen(
             enabled = !isSaving,
             modifier = Modifier.fillMaxWidth().testTag("description_input")
         )
-        OutlinedTextField(
+        androidx.compose.material3.OutlinedTextField(
             value = note,
             onValueChange = { note = it },
             label = { Text("หมายเหตุ (ไม่บังคับ)") },
