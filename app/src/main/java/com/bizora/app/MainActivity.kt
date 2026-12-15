@@ -197,7 +197,6 @@ private fun BizoraApp(repository: TransactionRepository) {
         AppScreen.HOME -> HomeScreen(
             today = today,
             records = history,
-            latestRecords = history.take(5),
             isLoading = historyLoading,
             errorMessage = historyError,
             statusMessage = statusMessage,
@@ -418,7 +417,6 @@ private fun BizoraApp(repository: TransactionRepository) {
 private fun HomeScreen(
     today: LocalDate,
     records: List<TransactionEntity>,
-    latestRecords: List<TransactionEntity>,
     isLoading: Boolean,
     errorMessage: String?,
     statusMessage: String?,
@@ -463,33 +461,6 @@ private fun HomeScreen(
         if (statusMessage != null) {
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F4ED))) {
                 Text(statusMessage, modifier = Modifier.padding(14.dp), color = BizoraPrimary)
-            }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("รายการล่าสุด", style = MaterialTheme.typography.titleLarge)
-            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = BizoraSurface), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp), shape = RoundedCornerShape(18.dp)) {
-                if (latestRecords.isEmpty()) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text("ยังไม่มีรายการบันทึก", style = MaterialTheme.typography.titleMedium)
-                        Text("เริ่มต้นด้วยการบันทึกรายรับหรือรายจ่าย", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                } else {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                        latestRecords.forEachIndexed { index, record ->
-                            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                Box(modifier = Modifier.height(40.dp).background(when (record.type) { TransactionType.INCOME -> Color(0xFFE7F4ED); TransactionType.EXPENSE -> Color(0xFFFCECEC); TransactionType.COST_OF_GOODS -> Color(0xFFEAF1F8) }, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                                    Text(if (record.type == TransactionType.INCOME) "+" else "−", color = transactionColor(record.type), style = MaterialTheme.typography.titleLarge)
-                                }
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(record.description, style = MaterialTheme.typography.bodyLarge)
-                                    Text(formatDate(record.transactionDate), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                Text((if (record.type == TransactionType.INCOME) "+" else "−") + formatAmount(record.amountSatang), color = transactionColor(record.type), style = MaterialTheme.typography.titleSmall)
-                            }
-                            if (index != latestRecords.lastIndex) HorizontalDivider(color = BizoraOutline)
-                        }
-                    }
-                }
             }
         }
     }
