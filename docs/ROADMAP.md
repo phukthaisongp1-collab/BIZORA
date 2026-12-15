@@ -338,3 +338,21 @@ These are not part of the current MVP and must not be implemented without a sepa
 - Run URL: https://github.com/phukthaisongp1-collab/BIZORA/actions/runs/49658878109
 - Physical-device confirmation of Back behavior, including dialog/date-picker dismissal, remains pending.
 
+
+
+## Post-MVP — Simplified Income Entry and Expense Catalog (2026-12-16)
+
+**Status: IMPLEMENTED ON MAIN; Debug Build and JVM Unit Tests passed in run #51; Android Emulator verification remains pending. Physical-device review remains pending.**
+
+- New income entry now accepts only the amount. The app supplies the description `รายรับ` and the current business date; the note and date controls are hidden for new income entries. The existing edit screen remains available.
+- Added an expense-item catalog to the existing Room database. Frequently used active items are shown first, with a control to view all active items and text filtering for suggestions.
+- First-time expense-item creation requires choosing either quantity in whole kilograms plus total amount, or amount only. The selected mode is remembered for later entries.
+- Quantity is stored as an integer kilogram value. Fractional quantities cannot be saved; invalid values show a validation message. The per-kilogram price is calculated from the total amount and quantity using integer satang arithmetic.
+- New names are checked against existing active names. Similar-name warnings let the user select an existing item or explicitly confirm a new item; the app does not auto-merge.
+- Catalog management supports rename (including linked historical descriptions), mode changes, deactivation without deleting history, and explicit merge into a user-selected target. Merge operations update linked transactions in a Room transaction and preserve transaction amounts and quantity data.
+- Room database schema advanced from version 1 to version 2 with an explicit migration. Existing EXPENSE descriptions are imported into the catalog as amount-only entries because historical quantity data is unavailable; existing transaction rows and amounts are retained.
+- The catalog uses the existing single `bizora.db` Room database. No second database or network storage was introduced. COST_OF_GOODS remains a separate transaction type and is not automatically reclassified.
+- Removed visible in-app Back buttons. Android system Back remains the navigation control: entry/history/summary return to Dashboard, edit returns to History, and Dashboard leaves Back to the Android system.
+- Main implementation commit: `e176814fd65f8f73522943ea7e7b88a168c3eecf`. Instrumentation-test import correction: `6640e26fe4fa7474f5af570c2aa6360f689e8e43`.
+- GitHub Actions run #51 (`49670125366`) tested the implementation commit: Debug Build and JVM Unit Tests passed; Android Emulator instrumentation was still in progress at this update. The final test-import commit is queued for verification.
+- Physical-device confirmation of the new entry flows, catalog management, and system Back behavior remains pending.
