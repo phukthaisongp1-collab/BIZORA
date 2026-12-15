@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.core.view.WindowCompat
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -718,6 +719,7 @@ private fun TransactionFormScreen(
         mutableStateOf(initialRecord?.let { LocalDate.ofEpochDay(it.transactionDate) } ?: BusinessDateProvider.today())
     }
     var showDatePicker by remember { mutableStateOf(false) }
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 18.dp),
@@ -772,7 +774,10 @@ private fun TransactionFormScreen(
             }
         }
         Button(
-            onClick = { onSave(amount, selectedDate.toEpochDay(), description, note) },
+            onClick = {
+                keyboardController?.hide()
+                onSave(amount, selectedDate.toEpochDay(), description, note)
+            },
             enabled = !isSaving,
             modifier = Modifier.fillMaxWidth().height(54.dp).testTag("save_transaction"),
             shape = RoundedCornerShape(16.dp),
