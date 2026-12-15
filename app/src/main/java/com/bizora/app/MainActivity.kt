@@ -1141,7 +1141,7 @@ private fun TransactionFormScreen(
                     finalQuantity
                 )
             },
-            enabled = !isSaving && (!isNewExpense || (selectedExpenseItemId != null && (!isQuantityMode || quantityInput.toLongOrNull()?.let { it > 0L } == true))) && (initialRecord?.quantityKg == null || quantityInput.toLongOrNull()?.let { it > 0L } == true),
+            enabled = !isSaving && (!isNewExpense || (selectedExpenseItemId != null && selectedExpenseItem != null && (!isQuantityMode || quantityInput.toLongOrNull()?.let { it > 0L } == true))) && (initialRecord?.quantityKg == null || quantityInput.toLongOrNull()?.let { it > 0L } == true),
             modifier = Modifier.fillMaxWidth().height(54.dp).testTag("save_transaction"),
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(containerColor = transactionColor(type))
