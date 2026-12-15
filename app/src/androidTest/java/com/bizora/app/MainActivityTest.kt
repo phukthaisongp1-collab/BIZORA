@@ -104,7 +104,7 @@ class MainActivityTest {
         composeRule.onNodeWithTag("description_input").performTextInput("UI cost of goods test")
         composeRule.onNodeWithTag("save_transaction").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) { composeRule.onAllNodesWithText("บันทึกต้นทุนสินค้าเรียบร้อยแล้ว").fetchSemanticsNodes().isNotEmpty() }
-        val saved = runBlocking { dao.observeHistory().first().first() }
+        val saved = runBlocking { dao.observeHistory().first().first { it.description == "UI cost of goods test" } }
         assertEquals(initialCount + 1, runBlocking { dao.count() })
         assertEquals(TransactionType.COST_OF_GOODS, saved.type)
         assertEquals(3_025L, saved.amountSatang)
@@ -194,21 +194,20 @@ class MainActivityTest {
         composeRule.onNodeWithTag("history_empty").assertIsDisplayed()
     }
     @Test
-    fun dashboardDisplaysTodayIncomeExpenseAndNetTotals() {
+    fun dashboardDisplaysProfitLineChartAndRangeControls() {
         val today = BusinessDateProvider.today()
         runBlocking {
             dao.observeHistory().first().forEach { dao.delete(it) }
             val repository = RoomTransactionRepository(dao)
             repository.save(TransactionType.INCOME, 12_345, today.toEpochDay(), "Dashboard income", null)
+            repository.save(TransactionType.COST_OF_GOODS, 3_000, today.toEpochDay(), "Dashboard cost", null)
             repository.save(TransactionType.EXPENSE, 2_000, today.toEpochDay(), "Dashboard expense", null)
         }
 
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText("123.45 บาท").fetchSemanticsNodes().isNotEmpty()
-        }
-        composeRule.onNodeWithText("20.00 บาท").assertIsDisplayed()
-        composeRule.onNodeWithText("ยอดสุทธิจากรายการที่บันทึก").assertIsDisplayed()
-        composeRule.onNodeWithText("103.45 บาท").assertIsDisplayed()
+        composeRule.onNodeWithTag("profit_line_chart").assertIsDisplayed()
+        composeRule.onNodeWithText("กำไรสุทธิรายวัน").assertIsDisplayed()
+        composeRule.onNodeWithTag("chart_range_menu").assertIsDisplayed()
+        composeRule.onNodeWithTag("profit_chart_canvas").assertIsDisplayed()
         composeRule.onNodeWithTag("open_summary").assertIsDisplayed()
     }
 
@@ -236,7 +235,7 @@ class MainActivityTest {
         }
         assertTrue(composeRule.onAllNodesWithText("25.00 บาท").fetchSemanticsNodes().isNotEmpty())
         composeRule.onNodeWithText("75.00 บาท").assertIsDisplayed()
-        composeRule.onNodeWithText("กราฟรายรับและรายจ่าย").assertIsDisplayed()
+        composeRule.onNodeWithText("สรุปรายรับและค่าใช้จ่าย").assertIsDisplayed()
     }
 
     @Test
