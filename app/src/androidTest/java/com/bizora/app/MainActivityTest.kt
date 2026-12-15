@@ -12,7 +12,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.bizora.app.data.local.TransactionType
 import com.bizora.app.data.repository.RoomTransactionRepository
 import com.bizora.app.domain.time.BusinessDateProvider
-import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -184,6 +183,7 @@ class MainActivityTest {
     fun dashboardDisplaysTodayIncomeExpenseAndNetTotals() {
         val today = BusinessDateProvider.today()
         runBlocking {
+            dao.observeHistory().first().forEach { dao.delete(it) }
             val repository = RoomTransactionRepository(dao)
             repository.save(TransactionType.INCOME, 12_345, today.toEpochDay(), "Dashboard income", null)
             repository.save(TransactionType.EXPENSE, 2_000, today.toEpochDay(), "Dashboard expense", null)
@@ -203,6 +203,7 @@ class MainActivityTest {
         val today = BusinessDateProvider.today()
         val firstMonthDate = today.withDayOfMonth(1).minusMonths(2)
         runBlocking {
+            dao.observeHistory().first().forEach { dao.delete(it) }
             val repository = RoomTransactionRepository(dao)
             repository.save(
                 TransactionType.INCOME, 10_000, firstMonthDate.toEpochDay(),
@@ -231,6 +232,10 @@ class MainActivityTest {
         }
 
         composeRule.onNodeWithTag("open_summary").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("ยังไม่มีข้อมูลในช่วงเวลานี้")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("summary_empty").assertIsDisplayed()
     }
 
