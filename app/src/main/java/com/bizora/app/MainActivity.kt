@@ -1223,8 +1223,10 @@ private fun TransactionFormScreen(
                 TextButton(enabled = newItemName.isNotBlank(), modifier = Modifier.testTag("new_expense_item_save"), onClick = {
                     val normalized = ExpenseItemEntity.normalizeName(newItemName)
                     val matches = expenseItems.filter { item ->
-                        item.normalizedName == normalized || item.normalizedName.contains(normalized) ||
-                            normalized.contains(item.normalizedName) || levenshteinDistance(item.normalizedName, normalized) <= 2
+                        item.isActive && (
+                            item.normalizedName == normalized || item.normalizedName.contains(normalized) ||
+                                normalized.contains(item.normalizedName) || levenshteinDistance(item.normalizedName, normalized) <= 2
+                        )
                     }
                     if (matches.isNotEmpty()) {
                         pendingNewItemName = newItemName.trim()
