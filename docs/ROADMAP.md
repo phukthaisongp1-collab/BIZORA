@@ -35,7 +35,7 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 | 1 | Requirements and Technical Design | Design deliverables complete; acceptance BLOCKED | Required Android build, automated tests, CI, and Emulator verification cannot run until the Android project exists; see `docs/PHASE_1_SPECIFICATION.md` and `docs/PHASE_1_HANDOVER.md` |
 | 2 | Android Application Foundation | **ACCEPTED** — Debug Build, JVM Unit Tests, and API 36 Android Emulator instrumentation all PASS on run #6 | Proceed to Phase 3 — Income and Expense Recording; see `docs/PHASE_2_HANDOVER.md` |
 | 3 | Income and Expense Recording | **ACCEPTED** — Run #8 full Build, JVM tests, and Android Emulator instrumentation PASS | Proceed to Phase 4 — Transaction History; see `docs/PHASE_3_HANDOVER.md` |
-| 4 | Transaction History | Planned | Implement history based on approved transaction specification |
+| 4 | Transaction History | **ACCEPTED** — final commit passed Build, JVM tests, and API 36 Android Emulator instrumentation in run #14 | Proceed to Phase 5 — Dashboard, Summaries, and Charts; see `docs/PHASE_4_HANDOVER.md` |
 | 5 | Dashboard, Summaries, and Charts | Planned | Implement period summaries and charts |
 | 6 | Verification and Trial Build | Planned | Execute full-system verification and prepare an approved trial build |
 
@@ -157,19 +157,26 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 
 ## Phase 4 — Transaction History
 
-**Status:** Planned
+**Status:** **ACCEPTED** — approved history, edit, and permanent-delete scope implemented and verified.
 
 ### Work
-- List saved transactions.
-- Show transaction type, date, amount, and approved description fields.
-- Add filtering or sorting only as defined in the approved specification.
+- Add a newest-first transaction history backed by the existing Room Flow.
+- Display transaction type, amount, date, and description; handle empty and error states.
+- Open existing records in a prefilled edit form and validate edits using the approved input rules.
+- Preserve `createdAt` and advance `updatedAt` when editing.
+- Permanently delete only after explicit user confirmation; cancellation leaves the record unchanged.
+- Add UI/instrumentation and Room/repository tests for history, ordering, editing, timestamp behavior, confirmation, deletion, and empty state.
 
-### Acceptance criteria
-- All saved records can be reviewed.
-- Displayed records match persisted data.
-- Empty and error states are handled.
-- Phase-end full verification is completed and recorded.
-- Phase handover record is complete.
+### Implementation and verification status
+- Changes were committed directly to `main`; no branch or PR was created.
+- Final implementation commit: `ecc14ba39e0192eddb8318428babac8c7a50f580`.
+- GitHub Actions run #14 (`49409056767`, tested commit `ecc14ba39e0192eddb8318428babac8c7a50f580`): **SUCCESS**.
+- Debug Build and JVM Unit Tests passed; KVM setup and Android Emulator instrumentation passed; evidence upload completed successfully.
+- Evidence artifact ID `16817317885`, SHA-256 `202f62f92bd7066b8fc21f91096b1e1ff599b779c7af0ca19c9d6ce2f09c0abc`; expires `2026-12-28T22:38:15Z`.
+- Run URL: https://github.com/phukthaisongp1-collab/BIZORA/actions/runs/49409056767
+- Phase 4 handover: `docs/PHASE_4_HANDOVER.md`.
+- No manual physical Android-device test is claimed; that remains part of Phase 6.
+- Phase 4 acceptance: **ACCEPTED**. Next: Phase 5 — Dashboard, Summaries, and Charts.
 
 ## Phase 5 — Dashboard, Summaries, and Charts
 
