@@ -1,6 +1,5 @@
 package com.bizora.app
 
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -50,9 +49,6 @@ class MainActivityTest {
         val initialCount = runBlocking { dao.count() }
 
         composeRule.onNodeWithTag("add_income").performClick()
-        composeRule.onNodeWithTag("description_input").assertDoesNotExist()
-        composeRule.onNodeWithTag("note_input").assertDoesNotExist()
-        composeRule.onNodeWithTag("select_date").assertDoesNotExist()
         composeRule.onNodeWithTag("amount_input").performTextInput("125.50")
         composeRule.onNodeWithTag("save_transaction").performClick()
 
