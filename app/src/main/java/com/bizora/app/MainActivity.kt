@@ -105,6 +105,7 @@ private val BizoraBackground = Color(0xFFF5F7F6)
 private val BizoraSurface = Color(0xFFFFFFFF)
 private val BizoraIncome = Color(0xFF16845B)
 private val BizoraExpense = Color(0xFFD65353)
+private val BizoraOutline = Color(0xFFE2E9E5)
 
 @Composable
 private fun BizoraTheme(content: @Composable () -> Unit) {
@@ -404,69 +405,64 @@ private fun HomeScreen(
     onSummary: () -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        Text("BIZORA", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        Text("ภาพรวมธุรกิจ", style = MaterialTheme.typography.headlineMedium)
-        Text("ภาพรวมวันนี้ · ${formatDate(today.toEpochDay())}", style = MaterialTheme.typography.titleMedium)
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("BIZORA", style = MaterialTheme.typography.labelLarge, color = BizoraPrimary)
+            Text("ภาพรวมธุรกิจ", style = MaterialTheme.typography.headlineMedium)
+            Text(formatDate(today.toEpochDay()), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         when {
-            isLoading -> Text("กำลังโหลดข้อมูล...")
-            errorMessage != null -> Text(errorMessage, color = MaterialTheme.colorScheme.error)
-            todayTotals.isFailure -> Text(
-                "ยอดรวมเกินขอบเขตที่ระบบรองรับ กรุณาตรวจสอบรายการ",
-                color = MaterialTheme.colorScheme.error
-            )
-            else -> {
-                val totals = todayTotals.getOrThrow()
-                SummaryTotalsCard(totals)
+            isLoading -> Card(colors = CardDefaults.cardColors(containerColor = BizoraSurface)) { Text("กำลังโหลดข้อมูล...", modifier = Modifier.padding(20.dp)) }
+            errorMessage != null -> Card(colors = CardDefaults.cardColors(containerColor = BizoraSurface)) { Text(errorMessage, modifier = Modifier.padding(20.dp), color = MaterialTheme.colorScheme.error) }
+            todayTotals.isFailure -> Card(colors = CardDefaults.cardColors(containerColor = BizoraSurface)) { Text("ยอดรวมเกินขอบเขตที่ระบบรองรับ กรุณาตรวจสอบรายการ", modifier = Modifier.padding(20.dp), color = MaterialTheme.colorScheme.error) }
+            else -> SummaryTotalsCard(todayTotals.getOrThrow())
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("บันทึกรายการ", style = MaterialTheme.typography.titleLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(onClick = onAddIncome, modifier = Modifier.weight(1f).height(58.dp).testTag("add_income"), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = BizoraIncome)) {
+                    Text("＋ รายรับ", style = MaterialTheme.typography.titleMedium)
+                }
+                Button(onClick = onAddExpense, modifier = Modifier.weight(1f).height(58.dp).testTag("add_expense"), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = BizoraExpense)) {
+                    Text("－ รายจ่าย", style = MaterialTheme.typography.titleMedium)
+                }
             }
         }
-        Button(
-            onClick = onAddIncome,
-            modifier = Modifier.fillMaxWidth().height(56.dp).testTag("add_income"),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = BizoraIncome)
-        ) { Text("＋  บันทึกรายรับ", style = MaterialTheme.typography.titleMedium) }
-        Button(
-            onClick = onAddExpense,
-            modifier = Modifier.fillMaxWidth().height(56.dp).testTag("add_expense"),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = BizoraExpense)
-        ) { Text("－  บันทึกรายจ่าย", style = MaterialTheme.typography.titleMedium) }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(
-                onClick = onSummary,
-                modifier = Modifier.weight(1f).height(50.dp).testTag("open_summary"),
-                shape = RoundedCornerShape(14.dp)
-            ) { Text("สรุปรายงาน") }
-            OutlinedButton(
-                onClick = onHistory,
-                modifier = Modifier.weight(1f).height(50.dp).testTag("open_history"),
-                shape = RoundedCornerShape(14.dp)
-            ) { Text("ประวัติรายการ") }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(onClick = onSummary, modifier = Modifier.weight(1f).height(50.dp).testTag("open_summary"), shape = RoundedCornerShape(14.dp)) { Text("สรุปรายงาน") }
+            OutlinedButton(onClick = onHistory, modifier = Modifier.weight(1f).height(50.dp).testTag("open_history"), shape = RoundedCornerShape(14.dp)) { Text("ประวัติรายการ") }
         }
         if (statusMessage != null) {
-            Text(statusMessage, color = MaterialTheme.colorScheme.primary)
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F4ED))) {
+                Text(statusMessage, modifier = Modifier.padding(14.dp), color = BizoraPrimary)
+            }
         }
-        Text("รายการล่าสุด", style = MaterialTheme.typography.titleLarge)
-        if (latestRecords.isEmpty()) {
-            Text("ยังไม่มีรายการบันทึก")
-        } else {
-            latestRecords.forEach { record ->
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(record.description, style = MaterialTheme.typography.bodyLarge)
-                        Text(formatDate(record.transactionDate), style = MaterialTheme.typography.bodySmall)
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("รายการล่าสุด", style = MaterialTheme.typography.titleLarge)
+            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = BizoraSurface), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp), shape = RoundedCornerShape(18.dp)) {
+                if (latestRecords.isEmpty()) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("ยังไม่มีรายการบันทึก", style = MaterialTheme.typography.titleMedium)
+                        Text("เริ่มต้นด้วยการบันทึกรายรับหรือรายจ่าย", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Text(
-                        "${if (record.type == TransactionType.INCOME) "+" else "-"}${formatAmount(record.amountSatang)} บาท",
-                        color = if (record.type == TransactionType.INCOME) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.error
+                } else {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        latestRecords.forEachIndexed { index, record ->
+                            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Box(modifier = Modifier.height(40.dp).background(if (record.type == TransactionType.INCOME) Color(0xFFE7F4ED) else Color(0xFFFCECEC), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                    Text(if (record.type == TransactionType.INCOME) "+" else "−", color = if (record.type == TransactionType.INCOME) BizoraIncome else BizoraExpense, style = MaterialTheme.typography.titleLarge)
+                                }
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(record.description, style = MaterialTheme.typography.bodyLarge)
+                                    Text(formatDate(record.transactionDate), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Text((if (record.type == TransactionType.INCOME) "+" else "−") + formatAmount(record.amountSatang), color = if (record.type == TransactionType.INCOME) BizoraIncome else BizoraExpense, style = MaterialTheme.typography.titleSmall)
+                            }
+                            if (index != latestRecords.lastIndex) HorizontalDivider(color = BizoraOutline)
                         }
-                    )
+                    }
                 }
             }
         }
