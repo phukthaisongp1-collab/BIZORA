@@ -296,3 +296,20 @@ These are not part of the current MVP and must not be implemented without a sepa
 - Evidence artifact ID: `16920565914`; SHA-256 `ff55e6114dd7e196d0fa093d1334ed541798d4fac55a0ebd42209b24f6871d4f`; expires 2026-12-29.
 - Remaining: install this verified debug build on the owner's TECNO Android 16 device and inspect the transaction form with the keyboard open, the status/navigation bar separation, and the redesigned screens. Emulator success does not establish physical-device visual acceptance.
 
+
+## Post-MVP — Net Profit Calculation and Dashboard Line Chart (2026-12-16)
+
+**Status: IMPLEMENTED AND VERIFIED BY CI; physical-device review remains pending.**
+
+- Added a distinct `COST_OF_GOODS` transaction type. Existing historical `EXPENSE` records remain operating expenses and are not automatically reclassified.
+- Net profit is calculated as revenue (`INCOME`) minus cost of goods sold (`COST_OF_GOODS`) minus operating expenses (`EXPENSE`). Dashboard total expenses combine cost of goods and operating expenses. Money calculations continue to use integer satang (`Long`).
+- Replaced the Dashboard summary-card presentation with a date-based line chart. Revenue, total expenses, and net profit are shown together by default, with legend controls to toggle each series. The chart supports negative values, preset ranges (1 day, 1 week, 1 month, 6 months, 1 year, all), and custom date ranges.
+- Updated transaction entry, history/summary calculations, and persistence coverage for the separate cost-of-goods transaction type.
+- Final code/test commit: `95998ee76170e733fce625328119bc9aecbe43b7`.
+- GitHub Actions run #36 (`49649597714`), tested exact commit above: **SUCCESS**. Debug Build, JVM Unit Tests, KVM setup, API 36 Android Emulator instrumentation, and evidence artifact upload all completed successfully.
+- JVM test evidence: **23 tests, 0 failures, 0 errors, 0 skipped** (7 input validation, 1 transaction type, 6 profit chart calculation, 9 summary calculation).
+- Android Emulator evidence: **18 instrumentation tests, 0 failures, 0 errors, 0 skipped** (12 MainActivity UI tests and 6 Room/database tests). Coverage includes chart/range controls, COGS entry, persistence across database reopen, history/edit/delete, and summaries.
+- Run URL: https://github.com/phukthaisongp1-collab/BIZORA/actions/runs/49649597714
+- Evidence artifact ID: `16932385364`; SHA-256 `640ceadd63d15f2aed7beb96e896aeb089cbded45d8d6d8d2aa2f500a544353f`.
+- Debug APK extracted and ZIP integrity checked: `BIZORA-profit-chart-verified-debug.apk`, 13,474,473 bytes; SHA-256 `ee03397e1c337a4e78e19a56151a60f56ae2c152d4cc8e29ddbf22b8fb4eb453`. This is an internal debug/test APK, not an official release.
+- Physical-device review of the new chart, range menu, and redesigned screens remains pending. No official signing, keystore, release workflow, or Play distribution settings were changed.
