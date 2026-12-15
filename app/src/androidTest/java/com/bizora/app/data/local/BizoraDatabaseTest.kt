@@ -1,6 +1,7 @@
 package com.bizora.app.data.local
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -173,6 +174,111 @@ class BizoraDatabaseTest {
             assertEquals("Persistent cost of goods", persistedCost?.description)
         } finally {
             reopenedDatabase.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
+    @Test
+    fun expenseCatalogSupportsRenameDeactivateAndMergeWithoutLosingTransactions() = runBlocking {
+        val dao = database.expenseItemDao()
+        val sourceId = dao.insert(
+            ExpenseItemEntity(
+                name = "Corn",
+                normalizedName = ExpenseItemEntity.normalizeName("Corn"),
+                entryMode = ExpenseItemEntity.MODE_QUANTITY_KG,
+                usageCount = 2
+            )
+        )
+        val targetId = dao.insert(
+            ExpenseItemEntity(
+                name = "Maize",
+                normalizedName = ExpenseItemEntity.normalizeName("Maize"),
+                entryMode = ExpenseItemEntity.MODE_AMOUNT_ONLY,
+                usageCount = 3
+            )
+        )
+        val transactionId = database.transactionDao().insert(
+            TransactionEntity(
+                type = TransactionType.EXPENSE,
+                amountSatang = 25_000,
+                transactionDate = 10,
+                description = "Corn",
+                createdAt = 100,
+                updatedAt = 100,
+                expenseItemId = sourceId,
+                quantityKg = 10
+            )
+        )
+
+        dao.rename(sourceId, "Sweet corn", ExpenseItemEntity.normalizeName("Sweet corn"))
+        dao.renameHistoricalDescriptions(sourceId, "Sweet corn")
+        assertEquals("Sweet corn", database.transactionDao().findById(transactionId)?.description)
+
+        dao.moveTransactions(sourceId, targetId, "Maize")
+        dao.combineUsage(sourceId, targetId)
+        dao.deleteById(sourceId)
+
+        val merged = database.transactionDao().findById(transactionId)
+        assertEquals(targetId, merged?.expenseItemId)
+        assertEquals("Maize", merged?.description)
+        assertEquals(10L, merged?.quantityKg)
+        assertEquals(5L, dao.findById(targetId)?.usageCount)
+
+        dao.deactivate(targetId)
+        assertFalse(dao.findById(targetId)!!.isActive)
+        assertNotNull(database.transactionDao().findById(transactionId))
+    }
+
+    @Test
+    fun migrationFromVersionOnePreservesTransactionsAndCreatesExpenseCatalog() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val databaseName = "bizora-v1-migration-test.db"
+        context.deleteDatabase(databaseName)
+        val databaseFile = context.getDatabasePath(databaseName)
+        databaseFile.parentFile?.mkdirs()
+
+        val legacyDatabase = SQLiteDatabase.openOrCreateDatabase(databaseFile, null)
+        legacyDatabase.execSQL(
+            """
+            CREATE TABLE transactions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                type TEXT NOT NULL,
+                amountSatang INTEGER NOT NULL,
+                transactionDate INTEGER NOT NULL,
+                description TEXT NOT NULL,
+                note TEXT,
+                createdAt INTEGER NOT NULL,
+                updatedAt INTEGER NOT NULL
+            )
+            """.trimIndent()
+        )
+        legacyDatabase.execSQL(
+            """
+            INSERT INTO transactions
+                (id, type, amountSatang, transactionDate, description, note, createdAt, updatedAt)
+            VALUES (7, 'EXPENSE', 12500, 20000, 'ข้าวโพด', NULL, 1000, 1000)
+            """.trimIndent()
+        )
+        legacyDatabase.version = 1
+        legacyDatabase.close()
+
+        val migratedDatabase = Room.databaseBuilder(
+            context, BizoraDatabase::class.java, databaseName
+        ).addMigrations(BizoraDatabase.MIGRATION_1_2).allowMainThreadQueries().build()
+
+        try {
+            val record = migratedDatabase.transactionDao().findById(7)
+            val catalog = migratedDatabase.expenseItemDao().observeAll().first()
+            assertNotNull(record)
+            assertEquals("ข้าวโพด", record?.description)
+            assertEquals(12_500L, record?.amountSatang)
+            assertEquals(1, catalog.size)
+            assertEquals("ข้าวโพด", catalog.single().name)
+            assertEquals(ExpenseItemEntity.MODE_AMOUNT_ONLY, catalog.single().entryMode)
+            assertEquals(catalog.single().id, record?.expenseItemId)
+            assertNull(record?.quantityKg)
+        } finally {
+            migratedDatabase.close()
             context.deleteDatabase(databaseName)
         }
     }

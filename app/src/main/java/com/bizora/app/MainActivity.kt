@@ -65,6 +65,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.bizora.app.data.local.ExpenseItemDao
 import com.bizora.app.data.local.ExpenseItemEntity
+import androidx.room.withTransaction
 import com.bizora.app.data.local.TransactionEntity
 import com.bizora.app.data.local.TransactionType
 import com.bizora.app.data.repository.RoomTransactionRepository
@@ -109,7 +110,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize().safeDrawingPadding(),
                     color = BizoraBackground
                 ) {
-                    BizoraApp(repository = transactionRepository, expenseItemDao = (application as BizoraApplication).database.expenseItemDao())
+                    BizoraApp(repository = transactionRepository, database = (application as BizoraApplication).database)
                 }
             }
         }
@@ -158,7 +159,8 @@ private enum class AppScreen {
 }
 
 @Composable
-private fun BizoraApp(repository: TransactionRepository, expenseItemDao: ExpenseItemDao) {
+private fun BizoraApp(repository: TransactionRepository, database: com.bizora.app.data.local.BizoraDatabase) {
+    val expenseItemDao = database.expenseItemDao()
     var screen by remember { mutableStateOf(AppScreen.HOME) }
     var selectedType by remember { mutableStateOf(TransactionType.INCOME) }
     var selectedRecord by remember { mutableStateOf<TransactionEntity?>(null) }
@@ -197,7 +199,7 @@ private fun BizoraApp(repository: TransactionRepository, expenseItemDao: Expense
     }
 
     LaunchedEffect(expenseItemDao) {
-        expenseItemDao.observeActive().collect { items -> expenseItems = items }
+        expenseItemDao.observeAll().collect { items -> expenseItems = items }
     }
 
     LaunchedEffect(repository) {
@@ -273,6 +275,22 @@ private fun BizoraApp(repository: TransactionRepository, expenseItemDao: Expense
                     )
                 )
             },
+            onRenameExpenseItem = { id, name ->
+                database.withTransaction {
+                    expenseItemDao.rename(id, name.trim(), ExpenseItemEntity.normalizeName(name))
+                    expenseItemDao.renameHistoricalDescriptions(id, name.trim())
+                }
+            },
+            onDeactivateExpenseItem = { id -> expenseItemDao.deactivate(id) },
+            onMergeExpenseItems = { sourceId, targetId ->
+                val target = expenseItemDao.findById(targetId) ?: error("Target expense item not found")
+                database.withTransaction {
+                    expenseItemDao.moveTransactions(sourceId, targetId, target.name)
+                    expenseItemDao.combineUsage(sourceId, targetId)
+                    expenseItemDao.deleteById(sourceId)
+                }
+            },
+            onUpdateExpenseItemMode = { id, mode -> expenseItemDao.updateMode(id, mode) },
             onSave = { amount, date, description, note, expenseItemId, quantityKg ->
                 if (!isSaving) {
                     val effectiveDescription = if (selectedType == TransactionType.INCOME) "รายรับ" else description
@@ -873,6 +891,10 @@ private fun TransactionFormScreen(
     onSave: (String, Long, String, String, Long?, Long?) -> Unit,
     expenseItems: List<ExpenseItemEntity> = emptyList(),
     onCreateExpenseItem: suspend (String, String) -> Long = { _, _ -> 0L },
+    onRenameExpenseItem: suspend (Long, String) -> Unit = { _, _ -> },
+    onDeactivateExpenseItem: suspend (Long) -> Unit = {},
+    onMergeExpenseItems: suspend (Long, Long) -> Unit = { _, _ -> },
+    onUpdateExpenseItemMode: suspend (Long, String) -> Unit = { _, _ -> },
     onDelete: (() -> Unit)? = null
 ) {
     val isNewIncome = initialRecord == null && type == TransactionType.INCOME
@@ -890,8 +912,9 @@ private fun TransactionFormScreen(
     val coroutineScope = rememberCoroutineScope()
     val selectedExpenseItem = expenseItems.firstOrNull { it.id == selectedExpenseItemId }
     val isQuantityMode = selectedExpenseItem?.entryMode == ExpenseItemEntity.MODE_QUANTITY_KG
-    val filteredItems = remember(expenseItems, description) {
-        if (description.isBlank()) expenseItems else expenseItems.filter { it.name.contains(description.trim(), ignoreCase = true) }
+    val activeExpenseItems = expenseItems.filter { it.isActive }
+    val filteredItems = remember(activeExpenseItems, description) {
+        if (description.isBlank()) activeExpenseItems else activeExpenseItems.filter { it.name.contains(description.trim(), ignoreCase = true) }
     }
     var showAllExpenseItems by remember { mutableStateOf(false) }
     var showNewItemDialog by remember { mutableStateOf(false) }
@@ -901,6 +924,11 @@ private fun TransactionFormScreen(
     var showSimilarWarning by remember { mutableStateOf(false) }
     var pendingNewItemName by remember { mutableStateOf("") }
     var pendingNewItemMode by remember { mutableStateOf(ExpenseItemEntity.MODE_AMOUNT_ONLY) }
+    var showManageItemDialog by remember { mutableStateOf(false) }
+    var manageItemName by remember { mutableStateOf("") }
+    var manageItemMode by remember { mutableStateOf(ExpenseItemEntity.MODE_AMOUNT_ONLY) }
+    var mergeTargetId by remember { mutableStateOf<Long?>(null) }
+    var manageError by remember { mutableStateOf<String?>(null) }
 
     suspend fun createItem(name: String, mode: String) {
         val id = onCreateExpenseItem(name, mode)
@@ -974,6 +1002,15 @@ private fun TransactionFormScreen(
                                     if (selectedExpenseItemId == item.id) Text("เลือกแล้ว", color = MaterialTheme.colorScheme.primary)
                                 }
                             }
+                        }
+                        if (selectedExpenseItem != null) {
+                            TextButton(onClick = {
+                                manageItemName = selectedExpenseItem.name
+                                manageItemMode = selectedExpenseItem.entryMode
+                                mergeTargetId = activeExpenseItems.firstOrNull { it.id != selectedExpenseItem.id }?.id
+                                manageError = null
+                                showManageItemDialog = true
+                            }) { Text("จัดการรายการที่เลือก") }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { showAllExpenseItems = !showAllExpenseItems }) {
@@ -1077,6 +1114,73 @@ private fun TransactionFormScreen(
             }
         }
     }
+    if (showManageItemDialog && selectedExpenseItem != null) {
+        val item = selectedExpenseItem
+        AlertDialog(
+            onDismissRequest = { showManageItemDialog = false },
+            title = { Text("จัดการรายการ: ${item.name}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.OutlinedTextField(value = manageItemName, onValueChange = { manageItemName = it }, label = { Text("ชื่อรายการ") }, singleLine = true)
+                    Text("รูปแบบการบันทึก")
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        androidx.compose.material3.RadioButton(selected = manageItemMode == ExpenseItemEntity.MODE_QUANTITY_KG, onClick = { manageItemMode = ExpenseItemEntity.MODE_QUANTITY_KG })
+                        Text("จำนวนกิโลกรัม")
+                    }
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        androidx.compose.material3.RadioButton(selected = manageItemMode == ExpenseItemEntity.MODE_AMOUNT_ONLY, onClick = { manageItemMode = ExpenseItemEntity.MODE_AMOUNT_ONLY })
+                        Text("จำนวนเงินอย่างเดียว")
+                    }
+                    val mergeTargets = activeExpenseItems.filter { it.id != item.id }
+                    if (mergeTargets.isNotEmpty()) {
+                        Text("รวมรายการนี้เข้ากับ")
+                        mergeTargets.forEach { target ->
+                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                androidx.compose.material3.RadioButton(selected = mergeTargetId == target.id, onClick = { mergeTargetId = target.id })
+                                Text(target.name)
+                            }
+                        }
+                    }
+                    if (manageError != null) Text(manageError!!, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            confirmButton = {
+                Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                    TextButton(enabled = manageItemName.isNotBlank(), onClick = {
+                        coroutineScope.launch {
+                            try {
+                                onRenameExpenseItem(item.id, manageItemName)
+                                onUpdateExpenseItemMode(item.id, manageItemMode)
+                                description = manageItemName.trim()
+                                showManageItemDialog = false
+                            } catch (_: Exception) { manageError = "ชื่อรายการนี้อาจมีอยู่แล้ว กรุณาใช้ชื่ออื่น" }
+                        }
+                    }) { Text("บันทึกชื่อและรูปแบบ") }
+                    TextButton(onClick = {
+                        coroutineScope.launch {
+                            onDeactivateExpenseItem(item.id)
+                            selectedExpenseItemId = null
+                            description = ""
+                            showManageItemDialog = false
+                        }
+                    }) { Text("ปิดใช้งานรายการนี้") }
+                    TextButton(enabled = mergeTargetId != null, onClick = {
+                        coroutineScope.launch {
+                            try {
+                                val target = activeExpenseItems.firstOrNull { it.id == mergeTargetId }
+                                onMergeExpenseItems(item.id, mergeTargetId!!)
+                                selectedExpenseItemId = mergeTargetId
+                                description = target?.name.orEmpty()
+                                showManageItemDialog = false
+                            } catch (_: Exception) { manageError = "ไม่สามารถรวมรายการได้ กรุณาลองอีกครั้ง" }
+                        }
+                    }) { Text("รวมเข้ากับรายการที่เลือก") }
+                }
+            },
+            dismissButton = { TextButton(onClick = { showManageItemDialog = false }) { Text("ปิด") } }
+        )
+    }
+
     if (showNewItemDialog) {
         AlertDialog(
             onDismissRequest = { showNewItemDialog = false },
