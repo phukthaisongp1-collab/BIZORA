@@ -5,7 +5,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -468,16 +467,18 @@ private fun SummaryScreen(
         TextButton(onClick = onBack, modifier = Modifier.testTag("summary_back")) {
             Text("กลับหน้าหลัก")
         }
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            SummaryPeriod.entries.forEach { option ->
-                TextButton(
-                    onClick = { onPeriodChange(option) },
-                    modifier = Modifier.testTag("period_${option.name}")
-                ) {
-                    Text(if (period == option) "• ${option.displayName}" else option.displayName)
+        SummaryPeriod.entries.toList().chunked(3).forEach { rowOptions ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                rowOptions.forEach { option ->
+                    TextButton(
+                        onClick = { onPeriodChange(option) },
+                        modifier = Modifier.weight(1f).testTag("period_${option.name}")
+                    ) {
+                        Text(if (period == option) "• ${option.displayName}" else option.displayName)
+                    }
                 }
             }
         }
