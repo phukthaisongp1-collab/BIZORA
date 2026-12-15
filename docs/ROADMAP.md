@@ -180,12 +180,12 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 
 ## Phase 5 — Dashboard, Summaries, and Charts
 
-**Status:** **IN PROGRESS** — implementation is underway on `main`.
+**Status:** **IMPLEMENTATION AND FULL CI VERIFICATION PASSED; PHASE CLOSEOUT PENDING HANDOVER.**
 
 ### Work
 - Build a concise dashboard.
 - Calculate income and expense totals.
-- Support weekly, monthly, three-month, and yearly reporting periods.
+- Support daily, weekly, monthly, three-month, and yearly reporting periods.
 - Display income and expense charts.
 - Label net recorded cash movement accurately; do not misrepresent it as accounting profit.
 
@@ -193,10 +193,15 @@ This roadmap describes the planned sequence for the first Android MVP. A milesto
 - Added deterministic summary calculation in `app/src/main/java/com/bizora/app/domain/summary/TransactionSummary.kt`, using `Long` satang totals and checked arithmetic (`Math.addExact` / `Math.subtractExact`).
 - Added daily, ISO Monday–Sunday weekly, monthly, selected month plus two preceding months, and yearly ranges, all using inclusive-start / exclusive-end Epoch Day boundaries.
 - Added unit coverage for aggregation, empty periods, negative net movement, date boundaries, year/month transitions, leap years, chart-bucket reconciliation, and overflow.
-- Added the Dashboard with today's income, expense, net recorded cash movement, and latest records; added selectable period summaries and income/expense chart bars.
+- Added the Dashboard with today's income, expense, net recorded cash movement, and latest five transactions; added selectable period summaries and income/expense chart bars.
 - Added UI/instrumentation coverage for daily dashboard totals, three-month totals/chart, and empty summary state.
-- GitHub Actions run #15 (`49429584190`, tested commit `b80a3f09ab03e4b7d56de2ef6355a5cdfa5f8229`): the `Build and run unit tests` step **PASSED**. Emulator instrumentation was still running at the time of this update; this is not Phase 5 acceptance evidence because later Phase 5 UI and test commits were not included in that run.
-- Latest implementation/test commits at this update: `803b97ef459425013703560c417fe2bdf44c2313`; subsequent fixture-isolation commit `2510f87a4497e16014377aab5a83a1e36612d712`. Final verification of the latest implementation remains pending.
+- Improved period navigation to avoid date drift and arranged period selectors in multiple rows so all choices remain visible on narrow screens.
+- GitHub Actions run #15 (`49429584190`, tested commit `b80a3f09ab03e4b7d56de2ef6355a5cdfa5f8229`): **SUCCESS**. Build, JVM Unit Tests, KVM setup, Android Emulator instrumentation, and evidence upload all passed. This run tested an earlier Phase 5 implementation snapshot.
+- Final Phase 5 implementation commit: `409c9c1ee0befa18b9f38657d98022213a7773f3`.
+- GitHub Actions run #22 (`49429983382`, tested exact final implementation commit above): **SUCCESS**. Debug Build, JVM Unit Tests, Android SDK setup, KVM setup, Android Emulator instrumentation, and evidence artifact upload all completed successfully.
+- Final verification artifact ID `16830080001`, SHA-256 `9a6db6b197ae29649214b315b9bd223a4a1f7b1ae5f9ea07380fd7b5bf2a5c03`; expires `2026-12-29T00:38:21Z`.
+- Run URL: https://github.com/phukthaisongp1-collab/BIZORA/actions/runs/49429983382
+- Phase 5 handover has not yet been created; formal Phase 5 closure remains pending the handover record. No physical-device testing is claimed; that is part of Phase 6.
 
 ### Acceptance criteria
 - Totals reconcile with the transactions included in each period.
