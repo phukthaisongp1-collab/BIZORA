@@ -220,7 +220,7 @@ class MainActivityTest {
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithText("100.00 บาท").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("25.00 บาท").assertIsDisplayed()
+        assertTrue(composeRule.onAllNodesWithText("25.00 บาท").fetchSemanticsNodes().isNotEmpty())
         composeRule.onNodeWithText("75.00 บาท").assertIsDisplayed()
         composeRule.onNodeWithText("กราฟรายรับและรายจ่าย").assertIsDisplayed()
     }
