@@ -421,17 +421,29 @@ private fun HomeScreen(
                 SummaryTotalsCard(totals)
             }
         }
-        Button(onClick = onAddIncome, modifier = Modifier.fillMaxWidth().testTag("add_income")) {
-            Text("บันทึกรายรับ")
-        }
-        Button(onClick = onAddExpense, modifier = Modifier.fillMaxWidth().testTag("add_expense")) {
-            Text("บันทึกรายจ่าย")
-        }
-        Button(onClick = onSummary, modifier = Modifier.fillMaxWidth().testTag("open_summary")) {
-            Text("สรุปรายงาน")
-        }
-        Button(onClick = onHistory, modifier = Modifier.fillMaxWidth().testTag("open_history")) {
-            Text("ประวัติรายการ")
+        Button(
+            onClick = onAddIncome,
+            modifier = Modifier.fillMaxWidth().height(56.dp).testTag("add_income"),
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = BizoraIncome)
+        ) { Text("＋  บันทึกรายรับ", style = MaterialTheme.typography.titleMedium) }
+        Button(
+            onClick = onAddExpense,
+            modifier = Modifier.fillMaxWidth().height(56.dp).testTag("add_expense"),
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = BizoraExpense)
+        ) { Text("－  บันทึกรายจ่าย", style = MaterialTheme.typography.titleMedium) }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(
+                onClick = onSummary,
+                modifier = Modifier.weight(1f).height(50.dp).testTag("open_summary"),
+                shape = RoundedCornerShape(14.dp)
+            ) { Text("สรุปรายงาน") }
+            OutlinedButton(
+                onClick = onHistory,
+                modifier = Modifier.weight(1f).height(50.dp).testTag("open_history"),
+                shape = RoundedCornerShape(14.dp)
+            ) { Text("ประวัติรายการ") }
         }
         if (statusMessage != null) {
             Text(statusMessage, color = MaterialTheme.colorScheme.primary)
@@ -464,21 +476,31 @@ private fun HomeScreen(
 private fun SummaryTotalsCard(totals: TransactionTotals) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = BizoraSurface),
+        colors = CardDefaults.cardColors(containerColor = BizoraPrimary),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(22.dp)
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.fillMaxWidth().padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            TotalLine("รายรับ", totals.incomeSatang, MaterialTheme.colorScheme.primary)
-            TotalLine("รายจ่าย", totals.expenseSatang, MaterialTheme.colorScheme.error)
-            Text("ยอดสุทธิจากรายการที่บันทึก", style = MaterialTheme.typography.titleSmall)
+            Text("ยอดสุทธิจากรายการที่บันทึก", color = Color(0xFFD6EAE2), style = MaterialTheme.typography.labelLarge)
             Text(
                 "${formatAmount(totals.netSatang)} บาท",
-                style = MaterialTheme.typography.headlineSmall
+                color = Color.White,
+                style = MaterialTheme.typography.headlineLarge
             )
+            HorizontalDivider(color = Color(0x557FFFFFFF))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("รายรับ", color = Color(0xFFD6EAE2), style = MaterialTheme.typography.labelMedium)
+                    Text("${formatAmount(totals.incomeSatang)} บาท", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("รายจ่าย", color = Color(0xFFD6EAE2), style = MaterialTheme.typography.labelMedium)
+                    Text("${formatAmount(totals.expenseSatang)} บาท", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                }
+            }
         }
     }
 }
